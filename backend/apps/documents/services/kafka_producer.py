@@ -18,7 +18,6 @@ def get_kafka_producer() -> Producer:
         })
     return _producer
 
-
 def _delivery_report(err, msg):
     if err is not None:
         logger.error(f"Kafka delivery failed: {err}")
@@ -55,3 +54,12 @@ def publish_author_event(event_type: str, author_id, affected_doc_ids=None):
         "affected_doc_ids": [str(d) for d in (affected_doc_ids or [])],
     }
     _publish(AUTHOR_TOPIC, author_id_str, payload)
+
+def publish_metadata_reindex_event(event_type: str, affected_doc_ids: list):
+    if not affected_doc_ids:
+        return
+    payload = {
+        "event_type": event_type,
+        "affected_doc_ids": [str(d) for d in affected_doc_ids],
+    }
+    _publish(DOCUMENT_TOPIC, event_type, payload)

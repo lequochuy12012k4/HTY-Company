@@ -34,6 +34,10 @@ class RedisRateThrottle(BaseThrottle):
     def wait(self):
         return getattr(self, "remaining_wait", self.window)
 
+class PublicShareRateThrottle(RedisRateThrottle):
+    scope = "public_share"
+    limit = 10
+    window = 60
 
 class LoginRateThrottle(RedisRateThrottle):
     scope = "login"

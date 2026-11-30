@@ -6,4 +6,5 @@ urlpatterns = [
     path("api/", include("apps.users.routes")),
     path("api/", include("apps.documents.routes")),
     path("api/", include("apps.audit.routes")),
+    path("api/", include("apps.notifications.routes"))
 ]

@@ -11,7 +11,7 @@ from apps.documents.models import Favorite
 from apps.documents.permissions.document_permissions import CanModifyDocument
 from apps.documents.serializers.document_serializer import DocumentSerializer
 from apps.documents.services.document_service import DocumentService
-
+from apps.documents.services.search_history_service import SearchHistoryService
 
 class DocumentController(viewsets.ModelViewSet):
     serializer_class = DocumentSerializer
@@ -80,19 +80,49 @@ class FavoriteController(APIView):
         serializer = DocumentSerializer(page_qs, many=True, context={"request": request})
         return paginator.get_paginated_response(serializer.data)
 
+def _parse_int(val):
+    try:
+        return int(val) if val is not None and val != "" else None
+    except ValueError:
+        return None
 
 class DocumentSearchController(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [SearchRateThrottle]
 
     def get(self, request):
-        q = request.query_params.get("q", "").strip()
-        file_type = request.query_params.get("file_type")
-        author_id = request.query_params.get("author_id")
+        params = request.query_params
+        q = params.get("q", "").strip()
         page, page_size = get_page_params(request)
 
+        # Lưu lịch sử tìm kiếm lên Redis nếu có từ khóa
+        if q:
+            SearchHistoryService.record_search(request.user.id, q)
+
+        file_type_raw = params.get("file_type", "")
+        file_types = [x.strip() for x in file_type_raw.split(",") if x.strip()] or None
+
+        tag_raw = params.get("tag_ids", "")
+        tag_ids = [x.strip() for x in tag_raw.split(",") if x.strip()] or None
+
         docs, highlight_map, total = DocumentService.search_documents(
-            request.user, q, file_type, author_id, page=page, page_size=page_size
+            user=request.user,
+            query=q,
+            search_mode=params.get("mode", "smart"),
+            file_types=file_types,
+            author_id=params.get("author_id"),
+            department=params.get("department"),
+            category_id=params.get("category_id"),
+            tag_ids=tag_ids,
+            created_from=params.get("created_from"),
+            created_to=params.get("created_to"),
+            updated_from=params.get("updated_from"),
+            updated_to=params.get("updated_to"),
+            min_size=_parse_int(params.get("min_size")),
+            max_size=_parse_int(params.get("max_size")),
+            sort_by=params.get("sort_by", "relevance"),
+            page=page,
+            page_size=page_size,
         )
         serialized = DocumentSerializer(docs, many=True, context={"request": request}).data
         for item in serialized:

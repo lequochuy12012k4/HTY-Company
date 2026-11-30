@@ -14,6 +14,8 @@ class AuditLog(models.Model):
         DELETE = "DELETE", "Xóa"
         FAVORITE = "FAVORITE", "Thay đổi yêu thích"
         DOWNLOAD = "DOWNLOAD", "Tải xuống"
+        SHARE = "SHARE", "Chia sẻ tài liệu"
+        COMMENT = "COMMENT", "Bình luận"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     actor = models.ForeignKey(
