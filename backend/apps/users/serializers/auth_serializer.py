@@ -3,9 +3,9 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from apps.users.services.user_service import DEPARTMENT_DIVISIONS_MAP
 
 User = get_user_model()
-
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
@@ -62,6 +62,12 @@ class RegisterSerializer(serializers.ModelSerializer):
             fullName=attrs.get("fullName", ""),
             email=attrs.get("email", ""),
         )
+        dept = attrs.get("department", "").strip()
+        div = attrs.get("division", "").strip()
+        if dept in DEPARTMENT_DIVISIONS_MAP and div not in DEPARTMENT_DIVISIONS_MAP[dept]:
+            raise serializers.ValidationError(
+                {"division": f"Ban '{div}' không thuộc phòng '{dept}'."}
+            )
         try:
             validate_password(attrs["password"], user=temp_user)
         except DjangoValidationError as e:

@@ -42,7 +42,7 @@ class DocumentShareListCreateController(APIView):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
             raise PermissionDenied("Chỉ chủ sở hữu, Trưởng phòng hoặc Admin mới được chia sẻ tài liệu.")
-        serializer = DocumentShareSerializer(data=request.data)
+        serializer = DocumentShareSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         share = DocumentShareService.create_share(doc, serializer, request.user, meta=get_client_meta(request))
         return Response(DocumentShareSerializer(share).data, status=status.HTTP_201_CREATED)
@@ -138,15 +138,29 @@ class PublicShareManageController(APIView):
 class PublicShareRevokeController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def delete(self, request, doc_id, link_id):
+    def patch(self, request, doc_id, link_id):
+        """Khóa hoặc mở khóa link chia sẻ công khai"""
         doc = _get_accessible_doc_or_404(request.user, doc_id)
-        if not is_document_owner_or_manager(request.user, doc):
-            raise PermissionDenied("Bạn không có quyền thu hồi link này.")
         link = get_object_or_404(PublicShareLink, id=link_id, document=doc)
-        link.is_active = False
-        link.save(update_fields=["is_active"])
-        return Response({"message": "Đã vô hiệu hóa link chia sẻ công khai."})
+        if link.created_by_id != request.user.id and not is_document_owner_or_manager(request.user, doc):
+            raise PermissionDenied("Bạn không có quyền khóa/mở khóa link này.")
 
+        is_active = request.data.get("is_active")
+        next_status = (not link.is_active) if is_active is None else bool(is_active)
+        updated = PublicShareService.toggle_link_status(
+            link, next_status, request.user, meta=get_client_meta(request)
+        )
+        return Response(PublicShareLinkSerializer(updated, context={"request": request}).data)
+
+    def delete(self, request, doc_id, link_id):
+        """Xóa hẳn link chia sẻ công khai (người tạo link hoặc Owner/Manager/Admin)"""
+        doc = _get_accessible_doc_or_404(request.user, doc_id)
+        link = get_object_or_404(PublicShareLink, id=link_id, document=doc)
+        if link.created_by_id != request.user.id and not is_document_owner_or_manager(request.user, doc):
+            raise PermissionDenied("Bạn không có quyền xóa link này.")
+
+        PublicShareService.delete_link(link, request.user, meta=get_client_meta(request))
+        return Response({"message": "Đã xóa link chia sẻ công khai."})
 
 class PublicShareAccessController(APIView):
     """Endpoint công khai cho người ngoài xem thông tin & tải file bằng token"""

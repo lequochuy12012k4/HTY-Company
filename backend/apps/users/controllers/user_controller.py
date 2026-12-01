@@ -9,7 +9,12 @@ from apps.users.serializers.user_serializer import (
     UserCreateSerializer,
     UserUpdateSerializer,
 )
-from apps.users.services.user_service import UserService, DEPARTMENT_OPTIONS, DIVISION_OPTIONS
+from apps.users.services.user_service import (
+    UserService,
+    DEPARTMENT_OPTIONS,
+    DIVISION_OPTIONS,
+    DEPARTMENT_DIVISIONS_MAP,
+)
 from apps.users.permissions.role_permissions import (
     IsAdminRole,
     IsAdminOrManager,
@@ -71,5 +76,6 @@ class UserController(viewsets.ModelViewSet):
         return Response({
             "departments": DEPARTMENT_OPTIONS,
             "divisions": DIVISION_OPTIONS,
+            "department_divisions": DEPARTMENT_DIVISIONS_MAP,
             "roles": [{"value": choice[0], "label": choice[1]} for choice in User.Role.choices],
         })

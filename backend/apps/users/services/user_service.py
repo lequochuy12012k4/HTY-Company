@@ -5,20 +5,34 @@ from apps.audit.services.audit_service import AuditService
 from apps.users.models import User
 from .redis_token_service import RedisTokenService
 
-DEPARTMENT_OPTIONS = [
-    "IT",
-    "Phòng Kỹ thuật",
-    "Phòng Kinh doanh",
-    "Phòng Nhân sự",
-    "Phòng Kế toán - Tài chính",
-]
+DEPARTMENT_DIVISIONS_MAP = {
+    "IT": [
+        "Phần mềm",
+        "Ban Hạ tầng & Bảo mật",
+        "Ban Dữ liệu & AI",
+    ],
+    "Phòng Kỹ thuật": [
+        "Ban Phát triển sản phẩm",
+        "Ban Bảo trì & Vận hành",
+        "Ban Kiểm thử (QA/QC)",
+    ],
+    "Phòng Kinh doanh": [
+        "Ban Phát triển thị trường",
+        "Ban Chăm sóc khách hàng",
+        "Ban Marketing",
+    ],
+    "Phòng Nhân sự": [
+        "Ban Tuyển dụng & Đào tạo",
+        "Ban Tiền lương & Phúc lợi (C&B)",
+    ],
+    "Phòng Kế toán - Tài chính": [
+        "Ban Kế toán tổng hợp",
+        "Ban Kiểm soát tài chính",
+    ],
+}
 
-DIVISION_OPTIONS = [
-    "Phần mềm",
-    "Ban Hạ tầng & Bảo mật",
-    "Ban Chăm sóc khách hàng",
-    "Ban Tuyển dụng & Đào tạo",
-]
+DEPARTMENT_OPTIONS = list(DEPARTMENT_DIVISIONS_MAP.keys())
+DIVISION_OPTIONS = [div for divs in DEPARTMENT_DIVISIONS_MAP.values() for div in divs]
 
 
 class UserService:

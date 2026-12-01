@@ -7,34 +7,56 @@ User = get_user_model()
 
 
 class DocumentShareSerializer(serializers.ModelSerializer):
+    shared_with_email = serializers.EmailField(required=False, allow_blank=True, write_only=True)
     shared_with_username = serializers.CharField(source="shared_with_user.username", read_only=True)
     shared_with_full_name = serializers.CharField(source="shared_with_user.full_name", read_only=True)
+    shared_with_user_email = serializers.EmailField(source="shared_with_user.email", read_only=True)
     granted_by_username = serializers.CharField(source="granted_by.username", read_only=True)
 
     class Meta:
         model = DocumentShare
         fields = (
-            "id", "document", "shared_with_user", "shared_with_username", "shared_with_full_name",
+            "id", "document", "shared_with_user", "shared_with_email",
+            "shared_with_username", "shared_with_full_name", "shared_with_user_email",
             "shared_with_department", "permission", "granted_by", "granted_by_username",
             "created_at", "updated_at",
         )
         read_only_fields = ("id", "document", "granted_by", "created_at", "updated_at")
 
     def validate(self, attrs):
+        # Nếu đang PATCH chỉ đổi permission trên bản ghi có sẵn
+        if self.instance and not any(
+            k in attrs for k in ("shared_with_user", "shared_with_email", "shared_with_department")
+        ):
+            return attrs
+
+        raw_email = (attrs.pop("shared_with_email", "") or "").strip()
         user = attrs.get("shared_with_user")
         dept = (attrs.get("shared_with_department") or "").strip()
 
-        if self.instance:
-            user = attrs.get("shared_with_user", self.instance.shared_with_user)
-            dept = (attrs.get("shared_with_department", self.instance.shared_with_department) or "").strip()
-
-        if bool(user) == bool(dept):
+        provided_count = sum([bool(user), bool(raw_email), bool(dept)])
+        if provided_count != 1:
             raise serializers.ValidationError(
-                "Phải chọn chia sẻ cho 1 người dùng HOẶC 1 phòng ban (không chọn cả hai hoặc bỏ trống)."
+                "Vui lòng nhập Email người nhận HOẶC chọn 1 Phòng ban."
             )
+
+        if raw_email:
+            target = User.objects.filter(email__iexact=raw_email, is_active=True).first()
+            if not target:
+                raise serializers.ValidationError(
+                    {"shared_with_email": "Không tìm thấy nhân viên đang hoạt động với email này."}
+                )
+            user = target
+            attrs["shared_with_user"] = target
+
+        request = self.context.get("request")
+        if user and request and user.id == request.user.id:
+            raise serializers.ValidationError(
+                {"shared_with_email": "Bạn đã là chủ sở hữu tài liệu này."}
+            )
+
         attrs["shared_with_department"] = dept
         return attrs
-
 
 class DocumentCommentSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)

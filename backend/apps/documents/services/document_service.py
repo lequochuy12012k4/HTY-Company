@@ -1,15 +1,16 @@
 import os
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
-from apps.users.models import User
 from rest_framework.exceptions import NotFound
+
 from apps.audit.models import AuditLog
 from apps.audit.services.audit_service import AuditService
-from apps.documents.models import Document, Favorite, DocumentShare
+from apps.documents.models import Document, DocumentShare, Favorite
+from apps.users.models import User
 from .category_tag_service import CategoryService
-from .kafka_producer import publish_document_event
 from .es_service import search_documents_es
-from apps.notifications.services.notification_producer import publish_notification_event
+from .kafka_producer import publish_document_event
+
 
 class DocumentService:
     @staticmethod
@@ -20,6 +21,7 @@ class DocumentService:
             .prefetch_related("tags", "shares")
             .annotate(is_favorited_annotated=Exists(fav_subquery))
         )
+
         if user.role == User.Role.ADMIN:
             return qs
 
@@ -31,14 +33,16 @@ class DocumentService:
             | Q(uploaded_by=user)
             | Q(Exists(shared_user_subq))
         )
+
         if user.department:
             shared_dept_subq = DocumentShare.objects.filter(
                 document=OuterRef("pk"), shared_with_department=user.department
             )
             visibility_q |= (
-                (Q(visibility=Document.Visibility.DEPARTMENT) & Q(uploaded_by__department=user.department))
-                | Q(Exists(shared_dept_subq))
-            )
+                Q(visibility=Document.Visibility.DEPARTMENT)
+                & Q(uploaded_by__department=user.department)
+            ) | Q(Exists(shared_dept_subq))
+
         return qs.filter(visibility_q)
 
     @staticmethod
@@ -50,13 +54,27 @@ class DocumentService:
             resource_type="Document",
             resource_id=doc.id,
             actor=user,
-            details={"title": doc.title, "file_type": doc.file_type, "file_size": doc.file_size},
+            details={
+                "title": doc.title,
+                "file_type": doc.file_type,
+                "file_size": doc.file_size,
+                "visibility": doc.visibility,
+            },
             meta=meta,
         )
-        transaction.on_commit(
-            lambda: publish_document_event("DOCUMENT_CREATED", doc.id),
-            lambda: publish_notification_event("NOTIFY_DOCUMENT_NEW", {"document_id": str(doc.id), "actor_id": str(user.id)})
-        )
+
+        def _after_commit():
+            from apps.notifications.services.notification_producer import (
+                publish_notification_event,
+            )
+
+            publish_document_event("DOCUMENT_CREATED", doc.id)
+            publish_notification_event(
+                "NOTIFY_DOCUMENT_NEW",
+                {"document_id": str(doc.id), "actor_id": str(user.id)},
+            )
+
+        transaction.on_commit(_after_commit)
         return doc
 
     @staticmethod
@@ -68,7 +86,7 @@ class DocumentService:
             resource_type="Document",
             resource_id=doc.id,
             actor=user,
-            details={"title": doc.title},
+            details={"title": doc.title, "visibility": doc.visibility},
             meta=meta,
         )
         transaction.on_commit(lambda: publish_document_event("DOCUMENT_UPDATED", doc.id))
@@ -76,7 +94,7 @@ class DocumentService:
 
     @staticmethod
     @transaction.atomic
-    def delete_document(instance, user, meta=None):
+    def delete_document(instance: Document, user, meta=None):
         doc_id = str(instance.id)
         title = instance.title
         file_field = instance.file
@@ -100,7 +118,7 @@ class DocumentService:
 
     @staticmethod
     @transaction.atomic
-    def toggle_favorite(user, document, meta=None):
+    def toggle_favorite(user, document: Document, meta=None) -> bool:
         fav, created = Favorite.objects.get_or_create(user=user, document=document)
         if not created:
             fav.delete()
@@ -172,7 +190,7 @@ class DocumentService:
             sort_by=sort_by,
             page=page,
             page_size=page_size,
-            current_user=user
+            current_user=user,
         )
         doc_ids = [hit["id"] for hit in es_hits]
         highlight_map = {hit["id"]: hit["highlight"] for hit in es_hits}

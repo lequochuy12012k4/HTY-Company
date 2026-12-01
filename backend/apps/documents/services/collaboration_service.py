@@ -14,7 +14,24 @@ class DocumentShareService:
     @staticmethod
     @transaction.atomic
     def create_share(doc: Document, serializer, actor, meta=None):
-        share = serializer.save(document=doc, granted_by=actor)
+        validated = serializer.validated_data
+        target_user = validated.get("shared_with_user")
+        target_dept = validated.get("shared_with_department", "")
+        permission = validated.get("permission", DocumentShare.Permission.VIEWER)
+
+        if target_user:
+            share, _ = DocumentShare.objects.update_or_create(
+                document=doc,
+                shared_with_user=target_user,
+                defaults={"permission": permission, "granted_by": actor, "shared_with_department": ""},
+            )
+        else:
+            share, _ = DocumentShare.objects.update_or_create(
+                document=doc,
+                shared_with_department=target_dept,
+                defaults={"permission": permission, "granted_by": actor, "shared_with_user": None},
+            )
+
         AuditService.log(
             action=AuditLog.Action.SHARE,
             resource_type="DocumentShare",
@@ -22,22 +39,25 @@ class DocumentShareService:
             actor=actor,
             details={
                 "document_id": str(doc.id),
-                "target_user": share.shared_with_user.username if share.shared_with_user else None,
-                "target_department": share.shared_with_department or None,
-                "permission": share.permission,
+                "target_user": target_user.email if target_user else None,
+                "target_department": target_dept or None,
+                "permission": permission,
             },
             meta=meta,
         )
-        transaction.on_commit(
-            lambda: publish_document_event("DOCUMENT_UPDATED", doc.id),
-            lambda: publish_notification_event("NOTIFY_DOCUMENT_SHARED", 
-                                               {"document_id": str(doc.id), 
-                                                "actor_id": str(actor.id), 
-                                                "target_user_id": str(share.shared_with_user_id) if share.shared_with_user_id else None, 
-                                                "target_department": share.shared_with_department or None, 
-                                                "permission": share.permission}
-                                                )
-        )
+
+        def _after_commit():
+            from apps.notifications.services.notification_producer import publish_notification_event
+            publish_document_event("DOCUMENT_UPDATED", doc.id)
+            publish_notification_event("NOTIFY_DOCUMENT_SHARED", {
+                "document_id": str(doc.id),
+                "actor_id": str(actor.id),
+                "target_user_id": str(target_user.id) if target_user else None,
+                "target_department": target_dept or None,
+                "permission": permission,
+            })
+
+        transaction.on_commit(_after_commit)
         return share
 
     @staticmethod
@@ -182,3 +202,33 @@ class PublicShareService:
             meta=meta,
         )
         return doc.file.path, os.path.basename(doc.file.name)
+    
+    @staticmethod
+    @transaction.atomic
+    def toggle_link_status(link: PublicShareLink, is_active: bool, actor, meta=None) -> PublicShareLink:
+        link.is_active = is_active
+        link.save(update_fields=["is_active"])
+        AuditService.log(
+            action=AuditLog.Action.UPDATE,
+            resource_type="PublicShareLink",
+            resource_id=link.id,
+            actor=actor,
+            details={"document_id": str(link.document_id), "is_active": is_active},
+            meta=meta,
+        )
+        return link
+
+    @staticmethod
+    @transaction.atomic
+    def delete_link(link: PublicShareLink, actor, meta=None):
+        link_id = str(link.id)
+        doc_id = str(link.document_id)
+        link.delete()
+        AuditService.log(
+            action=AuditLog.Action.DELETE,
+            resource_type="PublicShareLink",
+            resource_id=link_id,
+            actor=actor,
+            details={"document_id": doc_id},
+            meta=meta,
+        )
