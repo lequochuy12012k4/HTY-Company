@@ -101,6 +101,8 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Storage: Supabase S3 trên Cloud (USE_S3=True) hoặc ổ cứng Local
 if os.getenv("USE_S3", "False") == "True":
+    from botocore.config import Config
+
     STORAGES = {
         "default": {
             "BACKEND": "storages.backends.s3.S3Storage",
@@ -110,8 +112,13 @@ if os.getenv("USE_S3", "False") == "True":
                 "bucket_name": os.environ["AWS_STORAGE_BUCKET_NAME"],
                 "region_name": os.getenv("AWS_S3_REGION_NAME", "ap-southeast-1"),
                 "endpoint_url": os.environ["AWS_S3_ENDPOINT_URL"],
-                "addressing_style": "path",
                 "default_acl": None,
+                "client_config": Config(
+                    s3={"addressing_style": "path"},
+                    signature_version="s3v4",
+                    request_checksum_calculation="when_required",
+                    response_checksum_validation="when_required",
+                ),
             },
         },
         "staticfiles": {

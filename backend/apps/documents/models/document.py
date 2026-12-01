@@ -1,23 +1,44 @@
 import os
+import re
 import uuid
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+from django.utils.text import slugify
 from .author import Author
 from .category import Category
 from .tag import Tag
 
-class Document(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    title = models.CharField(max_length=255)
-    description = models.TextField(blank=True, default="")
-    file = models.FileField(upload_to="documents/%Y/%m/")
-    file_type = models.CharField(max_length=20, blank=True, default="")
-    file_size = models.BigIntegerField(default=0)
 
+def safe_document_upload_path(instance, filename: str) -> str:
+    """Chuyển tên file tiếng Việt sang ASCII an toàn cho Supabase S3"""
+    now = timezone.now()
+    stem, ext = os.path.splitext(filename)
+    stem_ascii = stem.replace("đ", "d").replace("Đ", "D")
+    safe_stem = slugify(stem_ascii) or "document"
+    safe_ext = re.sub(r"[^a-z0-9.]", "", ext.lower())
+    short_uid = uuid.uuid4().hex[:8]
+    return f"documents/{now:%Y/%m}/{short_uid}_{safe_stem[:80]}{safe_ext}"
+
+
+class Document(models.Model):
     class Visibility(models.TextChoices):
         PUBLIC = "PUBLIC", "Công khai nội bộ"
         DEPARTMENT = "DEPARTMENT", "Nội bộ phòng"
         PRIVATE = "PRIVATE", "Riêng tư"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    file = models.FileField(upload_to=safe_document_upload_path)
+    file_type = models.CharField(max_length=20, blank=True, default="")
+    file_size = models.BigIntegerField(default=0)
+    visibility = models.CharField(
+        max_length=20,
+        choices=Visibility.choices,
+        default=Visibility.PUBLIC,
+        db_index=True,
+    )
 
     author = models.ForeignKey(
         Author,
@@ -42,12 +63,6 @@ class Document(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="uploaded_documents",
-    )
-    visibility = models.CharField(
-        max_length=20,
-        choices=Visibility.choices,
-        default=Visibility.PUBLIC,
-        db_index=True,
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
