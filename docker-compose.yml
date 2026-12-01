@@ -3,13 +3,18 @@ services:
     image: postgres:16-alpine
     container_name: hty_postgres
     environment:
-      POSTGRES_DB: hty_company
-      POSTGRES_USER: hty_admin
-      POSTGRES_PASSWORD: hty_password
+      POSTGRES_DB: ${DB_NAME:-hty_company}
+      POSTGRES_USER: ${DB_USER:-hty_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hty_password}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-hty_admin} -d ${DB_NAME:-hty_company}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:8-alpine
@@ -19,21 +24,27 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # Kafka chạy chế độ KRaft (không cần Zookeeper nữa)
   kafka:
     image: apache/kafka:latest
     container_name: hty_kafka
     ports:
-      - "9092:9092"
+      - "9092:9094"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:9092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
@@ -65,8 +76,129 @@ services:
     volumes:
       - es_data:/usr/share/elasticsearch/data
 
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend
+    container_name: hty_backend
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    profiles:
+      - dev
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-local-development-only-change-me}
+      DEBUG: "${DEBUG:-True}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}"
+      DB_NAME: ${DB_NAME:-hty_company}
+      DB_USER: ${DB_USER:-hty_admin}
+      DB_PASSWORD: ${DB_PASSWORD:-hty_password}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ACCESS_TOKEN_LIFETIME: "${ACCESS_TOKEN_LIFETIME:-900}"
+      REFRESH_TOKEN_LIFETIME: "${REFRESH_TOKEN_LIFETIME:-24}"
+      JWT_ISSUER: "${JWT_ISSUER:-hty-company}"
+      EMAIL_BACKEND: "${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}"
+      EMAIL_HOST: "${EMAIL_HOST:-localhost}"
+      EMAIL_PORT: "${EMAIL_PORT:-25}"
+      EMAIL_USE_TLS: "${EMAIL_USE_TLS:-False}"
+      EMAIL_HOST_USER: "${EMAIL_HOST_USER:-}"
+      EMAIL_HOST_PASSWORD: "${EMAIL_HOST_PASSWORD:-}"
+      DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:-noreply@localhost}"
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend-prod
+    container_name: hty_backend_prod
+    command: >
+      sh -c "
+        until python manage.py migrate --noinput 2>&1; do
+          echo 'Waiting for database...';
+          sleep 2;
+        done &&
+        python manage.py collectstatic --noinput &&
+        gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60
+      "
+    profiles:
+      - prod
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-local-development-only-change-me}
+      DEBUG: "${DEBUG:-False}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}"
+      DB_NAME: ${DB_NAME:-hty_company}
+      DB_USER: ${DB_USER:-hty_admin}
+      DB_PASSWORD: ${DB_PASSWORD:-hty_password}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ACCESS_TOKEN_LIFETIME: "${ACCESS_TOKEN_LIFETIME:-900}"
+      REFRESH_TOKEN_LIFETIME: "${REFRESH_TOKEN_LIFETIME:-24}"
+      JWT_ISSUER: "${JWT_ISSUER:-hty-company}"
+      EMAIL_BACKEND: "${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}"
+      EMAIL_HOST: "${EMAIL_HOST:-localhost}"
+      EMAIL_PORT: "${EMAIL_PORT:-25}"
+      EMAIL_USE_TLS: "${EMAIL_USE_TLS:-False}"
+      EMAIL_HOST_USER: "${EMAIL_HOST_USER:-}"
+      EMAIL_HOST_PASSWORD: "${EMAIL_HOST_PASSWORD:-}"
+      DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:-noreply@localhost}"
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+      args:
+        VITE_API_URL: /api
+    container_name: hty_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    profiles:
+      - dev
+
+  frontend-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend-prod
+      args:
+        VITE_API_URL: /api
+    container_name: hty_frontend_prod
+    ports:
+      - "80:80"
+    depends_on:
+      - backend-prod
+    profiles:
+      - prod
+
 volumes:
   postgres_data:
   redis_data:
   kafka_data:
   es_data:
+  backend_media:
