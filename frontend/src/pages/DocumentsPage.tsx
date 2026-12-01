@@ -28,7 +28,7 @@ export default function DocumentsPage() {
   const [mode, setMode] = useState<"smart" | "phrase" | "wildcard">("smart");
   const [fileType, setFileType] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [sortBy, setSortBy] = useState<"relevance" | "newest" | "oldest" | "largest" | "smallest">("newest");
+  const [sortBy] = useState<"relevance" | "newest" | "oldest" | "largest" | "smallest">("newest");
   const [createdFrom, setCreatedFrom] = useState("");
   const [createdTo, setCreatedTo] = useState("");
   const [showFilters, setShowFilters] = useState(false);
