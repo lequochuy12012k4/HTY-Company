@@ -27,7 +27,7 @@ class NotificationListController(APIView):
 
 class NotificationUnreadCountController(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
+    throttle_classes = []
     def get(self, request):
         count = Notification.objects.filter(recipient=request.user, is_read=False).count()
         return Response({"unread_count": count})

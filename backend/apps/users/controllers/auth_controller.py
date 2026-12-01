@@ -73,6 +73,6 @@ class LogoutController(APIView):
 
 class MeController(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
+    throttle_classes = []
     def get(self, request):
         return Response(UserSerializer(request.user).data)
