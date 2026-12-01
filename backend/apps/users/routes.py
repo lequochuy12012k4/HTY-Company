@@ -8,9 +8,12 @@ from apps.users.controllers.auth_controller import (
     MeController,
 )
 from apps.users.controllers.user_controller import UserController
+from apps.users.controllers.department_controller import DepartmentController, DivisionController
 
 router = DefaultRouter(trailing_slash=False)
 router.register("users", UserController, basename="user")
+router.register("departments", DepartmentController, basename="department")
+router.register("divisions", DivisionController, basename="division")
 
 urlpatterns = [
     path("auth/register", RegisterController.as_view(), name="auth-register"),

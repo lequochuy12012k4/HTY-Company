@@ -47,3 +47,19 @@ export interface UserOptionsResponse {
   department_divisions: Record<string, string[]>;
   roles: RoleOption[];
 }
+
+export interface DivisionItem {
+  id: string;
+  department: string;
+  department_name: string;
+  name: string;
+  created_at: string;
+}
+
+export interface DepartmentItem {
+  id: string;
+  name: string;
+  description: string;
+  divisions: DivisionItem[];
+  created_at: string;
+}

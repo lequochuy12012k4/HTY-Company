@@ -1,6 +1,6 @@
 import axiosClient from "./axiosClient";
 import type { PaginatedResponse } from "../types/common";
-import type { User, UserRole } from "../types/auth";
+import type { DepartmentItem, DivisionItem, User, UserRole } from "../types/auth";
 
 export interface UserQueryParams {
   search?: string;
@@ -35,4 +35,12 @@ export const userApi = {
 
   updateMe: (data: Partial<UserPayload>) =>
     axiosClient.patch<User>("/users/me", data),
+  getDepartments: () =>
+    axiosClient.get<PaginatedResponse<DepartmentItem>>("/departments", { params: { page_size: 100 } }),
+  createDepartment: (data: { name: string; description?: string }) =>
+    axiosClient.post<DepartmentItem>("/departments", data),
+  deleteDepartment: (id: string) => axiosClient.delete(`/departments/${id}`),
+  createDivision: (data: { department: string; name: string }) =>
+    axiosClient.post<DivisionItem>("/divisions", data),
+  deleteDivision: (id: string) => axiosClient.delete(`/divisions/${id}`),
 };

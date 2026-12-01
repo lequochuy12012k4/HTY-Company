@@ -15,6 +15,7 @@ from apps.users.services.user_service import (
     DIVISION_OPTIONS,
     DEPARTMENT_DIVISIONS_MAP,
 )
+from apps.users.services.department_service import DepartmentService
 from apps.users.permissions.role_permissions import (
     IsAdminRole,
     IsAdminOrManager,
@@ -73,9 +74,12 @@ class UserController(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"])
     def options(self, request):
+        dept_map = DepartmentService.get_department_divisions_map()
+        depts = list(dept_map.keys())
+        divs = [d for sub in dept_map.values() for d in sub]
         return Response({
-            "departments": DEPARTMENT_OPTIONS,
-            "divisions": DIVISION_OPTIONS,
-            "department_divisions": DEPARTMENT_DIVISIONS_MAP,
+            "departments": depts,
+            "divisions": divs,
+            "department_divisions": dept_map,
             "roles": [{"value": choice[0], "label": choice[1]} for choice in User.Role.choices],
         })

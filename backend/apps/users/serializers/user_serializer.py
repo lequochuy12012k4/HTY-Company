@@ -42,10 +42,11 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         request = self.context.get("request")
-        # Chỉ Admin mới được quyền đổi role, trạng thái is_active hoặc chuyển phòng/ban của người khác
         if request and request.user.role != User.Role.ADMIN:
             validated_data.pop("role", None)
-            validated_data.pop("is_active", None)
+            validated_data.pop("department", None)
+            if request.user.id == instance.id:
+                validated_data.pop("is_active", None)
 
         password = validated_data.pop("password", None)
         for attr, value in validated_data.items():
