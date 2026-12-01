@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import {
   BarChart3,
   Bell,
@@ -112,9 +112,9 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-gray-200 dark:border-gray-800 px-5">
-          <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
+          <Link to="/" className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
             HTY Company
-          </span>
+          </Link>
           <button
             onClick={() => setSidebarOpen(false)}
             className="lg:hidden text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
