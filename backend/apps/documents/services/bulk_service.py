@@ -1,6 +1,7 @@
 import csv
 import io
 import os
+import shutil
 import tempfile
 import zipfile
 import openpyxl
@@ -11,7 +12,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 
 from apps.audit.models import AuditLog
 from apps.audit.services.audit_service import AuditService
-from apps.documents.models import Category, Tag, DocumentShare
+from apps.documents.models import Category, DocumentShare, Tag
 from apps.documents.permissions.document_permissions import (
     has_editor_access,
     is_document_owner_or_manager,
@@ -20,7 +21,7 @@ from .document_service import DocumentService
 from .kafka_producer import publish_document_event
 
 User = get_user_model()
-MAX_ZIP_BYTES = 100 * 1024 * 1024  # Tối đa 100MB mỗi lần nén ZIP
+MAX_ZIP_BYTES = 100 * 1024 * 1024
 
 
 class BulkDocumentService:
@@ -168,15 +169,19 @@ class BulkDocumentService:
 
         def _after_commit():
             from apps.notifications.services.notification_producer import publish_notification_event
+
             for did in target_ids:
                 publish_document_event("DOCUMENT_UPDATED", did)
-                publish_notification_event("NOTIFY_DOCUMENT_SHARED", {
-                    "document_id": did,
-                    "actor_id": str(user.id),
-                    "target_user_id": str(target_user.id) if target_user else None,
-                    "target_department": shared_with_department or None,
-                    "permission": permission,
-                })
+                publish_notification_event(
+                    "NOTIFY_DOCUMENT_SHARED",
+                    {
+                        "document_id": did,
+                        "actor_id": str(user.id),
+                        "target_user_id": str(target_user.id) if target_user else None,
+                        "target_department": shared_with_department or None,
+                        "permission": permission,
+                    },
+                )
 
         transaction.on_commit(_after_commit)
         return len(target_ids)
@@ -192,12 +197,13 @@ class BulkDocumentService:
         used_names = {}
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
             for doc in docs:
-                if doc.file and os.path.exists(doc.file.path):
+                if doc.file and doc.file.storage.exists(doc.file.name):
                     base_name = os.path.basename(doc.file.name)
                     count = used_names.get(base_name, 0)
                     used_names[base_name] = count + 1
                     arcname = f"{count}_{base_name}" if count > 0 else base_name
-                    zf.write(doc.file.path, arcname=arcname)
+                    with doc.file.open("rb") as src, zf.open(arcname, "w") as dst:
+                        shutil.copyfileobj(src, dst)
 
         tmp.seek(0)
         AuditService.log(
@@ -239,7 +245,7 @@ class BulkDocumentService:
 
         if export_format == "csv":
             buffer = io.StringIO()
-            buffer.write("\ufeff")  # UTF-8 BOM để Excel mở tiếng Việt không bị lỗi font
+            buffer.write("\ufeff")
             writer = csv.writer(buffer)
             writer.writerow(headers)
             writer.writerows(rows)

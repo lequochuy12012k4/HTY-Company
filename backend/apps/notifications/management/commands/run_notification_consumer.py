@@ -1,11 +1,12 @@
 import json
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 from confluent_kafka import Consumer, KafkaError
+from confluent_kafka.admin import AdminClient, NewTopic
 
 from apps.documents.models import Document
+from apps.documents.services.kafka_producer import get_kafka_common_config
 from apps.notifications.models import Notification
 from apps.notifications.services.notification_producer import NOTIFICATION_TOPIC
 from apps.notifications.services.notification_service import NotificationService
@@ -13,16 +14,32 @@ from apps.notifications.services.notification_service import NotificationService
 User = get_user_model()
 
 
+def ensure_topic_exists(topic_name: str):
+    admin = AdminClient(get_kafka_common_config())
+    meta = admin.list_topics(timeout=5)
+    if topic_name not in meta.topics:
+        futures = admin.create_topics([NewTopic(topic_name, num_partitions=1, replication_factor=1)])
+        for _, future in futures.items():
+            try:
+                future.result()
+            except Exception:
+                pass
+
+
 class Command(BaseCommand):
     help = "Chạy Kafka Consumer xử lý tạo Notification và gửi Email bất đồng bộ"
 
     def handle(self, *args, **options):
-        consumer = Consumer({
-            "bootstrap.servers": settings.KAFKA_BOOTSTRAP_SERVERS,
+        ensure_topic_exists(NOTIFICATION_TOPIC)
+
+        conf = get_kafka_common_config()
+        conf.update({
             "group.id": "hty-notification-group",
             "auto.offset.reset": "earliest",
             "enable.auto.commit": False,
+            "topic.metadata.refresh.interval.ms": 5000,
         })
+        consumer = Consumer(conf)
         consumer.subscribe([NOTIFICATION_TOPIC])
         self.stdout.write(self.style.SUCCESS(f"Listening to topic '{NOTIFICATION_TOPIC}'..."))
 
@@ -51,7 +68,8 @@ class Command(BaseCommand):
                     if event_type == "NOTIFY_DOCUMENT_SHARED":
                         perm = data.get("permission", "VIEWER")
                         title = "Bạn được chia sẻ tài liệu mới"
-                        message = f"{actor.fullName} đã chia sẻ tài liệu '{doc.title}' cho bạn với quyền {perm}."
+                        message = f"{actor.full_name} đã chia sẻ tài liệu '{doc.title}' cho bạn với quyền {perm}."
+
                         if data.get("target_user_id"):
                             recipient = User.objects.filter(id=data["target_user_id"], is_active=True).first()
                             NotificationService.notify_user(
@@ -73,7 +91,7 @@ class Command(BaseCommand):
                                 actor,
                                 Notification.Type.COMMENT_REPLY,
                                 "Có phản hồi bình luận mới",
-                                f"{actor.fullName} đã trả lời bình luận của bạn ở '{doc.title}': {preview}",
+                                f"{actor.full_name} đã trả lời bình luận của bạn ở '{doc.title}': {preview}",
                                 doc,
                             )
                         NotificationService.notify_user(
@@ -81,7 +99,7 @@ class Command(BaseCommand):
                             actor,
                             Notification.Type.COMMENT_ADDED,
                             "Tài liệu có bình luận mới",
-                            f"{actor.fullName} đã bình luận trên tài liệu '{doc.title}': {preview}",
+                            f"{actor.full_name} đã bình luận trên tài liệu '{doc.title}': {preview}",
                             doc,
                         )
 
@@ -94,7 +112,7 @@ class Command(BaseCommand):
                                     actor,
                                     Notification.Type.DOCUMENT_NEW,
                                     "Tài liệu mới trong phòng",
-                                    f"{actor.fullName} vừa tải lên tài liệu '{doc.title}'.",
+                                    f"{actor.full_name} vừa tải lên tài liệu '{doc.title}'.",
                                     doc,
                                 )
 

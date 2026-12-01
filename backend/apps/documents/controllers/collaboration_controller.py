@@ -1,6 +1,6 @@
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
-from rest_framework import status, permissions
+from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,20 +8,20 @@ from rest_framework.views import APIView
 from core.pagination import StandardResultsPagination
 from core.throttling import PublicShareRateThrottle
 from core.utils import get_client_meta
-from apps.documents.models import DocumentShare, DocumentComment, PublicShareLink
+from apps.documents.models import DocumentComment, DocumentShare, PublicShareLink
 from apps.documents.permissions.document_permissions import is_document_owner_or_manager
 from apps.documents.serializers.collaboration_serializer import (
-    DocumentShareSerializer,
     DocumentCommentSerializer,
-    PublicShareLinkSerializer,
+    DocumentShareSerializer,
     PublicShareCreateSerializer,
+    PublicShareLinkSerializer,
 )
-from apps.documents.services.document_service import DocumentService
 from apps.documents.services.collaboration_service import (
-    DocumentShareService,
     DocumentCommentService,
+    DocumentShareService,
     PublicShareService,
 )
+from apps.documents.services.document_service import DocumentService
 
 
 def _get_accessible_doc_or_404(user, doc_id):
@@ -33,7 +33,7 @@ class DocumentShareListCreateController(APIView):
 
     def get(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
-        if not is_document_owner_or_manager(request.user, doc):
+        if not is_document_owner_or_404_check(request.user, doc):
             raise PermissionDenied("Bạn không có quyền xem danh sách chia sẻ tài liệu này.")
         shares = doc.shares.select_related("shared_with_user", "granted_by").all()
         return Response(DocumentShareSerializer(shares, many=True).data)
@@ -46,6 +46,10 @@ class DocumentShareListCreateController(APIView):
         serializer.is_valid(raise_exception=True)
         share = DocumentShareService.create_share(doc, serializer, request.user, meta=get_client_meta(request))
         return Response(DocumentShareSerializer(share).data, status=status.HTTP_201_CREATED)
+
+
+def is_document_owner_or_404_check(user, doc):
+    return is_document_owner_or_manager(user, doc)
 
 
 class DocumentShareDetailController(APIView):
@@ -139,7 +143,6 @@ class PublicShareRevokeController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def patch(self, request, doc_id, link_id):
-        """Khóa hoặc mở khóa link chia sẻ công khai"""
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         link = get_object_or_404(PublicShareLink, id=link_id, document=doc)
         if link.created_by_id != request.user.id and not is_document_owner_or_manager(request.user, doc):
@@ -153,7 +156,6 @@ class PublicShareRevokeController(APIView):
         return Response(PublicShareLinkSerializer(updated, context={"request": request}).data)
 
     def delete(self, request, doc_id, link_id):
-        """Xóa hẳn link chia sẻ công khai (người tạo link hoặc Owner/Manager/Admin)"""
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         link = get_object_or_404(PublicShareLink, id=link_id, document=doc)
         if link.created_by_id != request.user.id and not is_document_owner_or_manager(request.user, doc):
@@ -162,8 +164,8 @@ class PublicShareRevokeController(APIView):
         PublicShareService.delete_link(link, request.user, meta=get_client_meta(request))
         return Response({"message": "Đã xóa link chia sẻ công khai."})
 
+
 class PublicShareAccessController(APIView):
-    """Endpoint công khai cho người ngoài xem thông tin & tải file bằng token"""
     permission_classes = [permissions.AllowAny]
     throttle_classes = [PublicShareRateThrottle]
 
@@ -172,9 +174,9 @@ class PublicShareAccessController(APIView):
 
     def post(self, request, token):
         password = request.data.get("password", "")
-        file_path, file_name = PublicShareService.download_by_public_token(
+        file_stream, file_name = PublicShareService.download_by_public_token(
             token, raw_password=password, meta=get_client_meta(request)
         )
-        response = FileResponse(open(file_path, "rb"), as_attachment=True, filename=file_name)
+        response = FileResponse(file_stream, as_attachment=True, filename=file_name)
         response["X-Content-Type-Options"] = "nosniff"
         return response

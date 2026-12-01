@@ -1,14 +1,14 @@
 import os
-from django.contrib.auth.hashers import make_password, check_password
+from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import AuthenticationFailed, NotFound, PermissionDenied
 
 from apps.audit.models import AuditLog
 from apps.audit.services.audit_service import AuditService
-from apps.documents.models import Document, DocumentShare, DocumentComment, PublicShareLink
+from apps.documents.models import Document, DocumentComment, DocumentShare, PublicShareLink
 from .kafka_producer import publish_document_event
-from apps.notifications.services.notification_producer import publish_notification_event
+
 
 class DocumentShareService:
     @staticmethod
@@ -48,14 +48,18 @@ class DocumentShareService:
 
         def _after_commit():
             from apps.notifications.services.notification_producer import publish_notification_event
+
             publish_document_event("DOCUMENT_UPDATED", doc.id)
-            publish_notification_event("NOTIFY_DOCUMENT_SHARED", {
-                "document_id": str(doc.id),
-                "actor_id": str(actor.id),
-                "target_user_id": str(target_user.id) if target_user else None,
-                "target_department": target_dept or None,
-                "permission": permission,
-            })
+            publish_notification_event(
+                "NOTIFY_DOCUMENT_SHARED",
+                {
+                    "document_id": str(doc.id),
+                    "actor_id": str(actor.id),
+                    "target_user_id": str(target_user.id) if target_user else None,
+                    "target_department": target_dept or None,
+                    "permission": permission,
+                },
+            )
 
         transaction.on_commit(_after_commit)
         return share
@@ -101,18 +105,28 @@ class DocumentCommentService:
             resource_type="DocumentComment",
             resource_id=comment.id,
             actor=actor,
-            details={"document_id": str(doc.id), "parent_id": str(comment.parent_id) if comment.parent_id else None},
+            details={
+                "document_id": str(doc.id),
+                "parent_id": str(comment.parent_id) if comment.parent_id else None,
+            },
             meta=meta,
         )
-        transaction.on_commit(
-            lambda: publish_notification_event("NOTIFY_COMMENT_ADDED", {
-                "document_id": str(doc.id), 
-                "actor_id": str(actor.id), 
-                "parent_author_id": str(comment.parent.user_id) if comment.parent else None, 
-                "preview": comment.content[:80]})
-                )
+
+        def _after_commit():
+            from apps.notifications.services.notification_producer import publish_notification_event
+
+            publish_notification_event(
+                "NOTIFY_COMMENT_ADDED",
+                {
+                    "document_id": str(doc.id),
+                    "actor_id": str(actor.id),
+                    "parent_author_id": str(comment.parent.user_id) if comment.parent else None,
+                    "preview": comment.content[:80],
+                },
+            )
+
+        transaction.on_commit(_after_commit)
         return comment
-    
 
 
 class PublicShareService:
@@ -140,6 +154,36 @@ class PublicShareService:
             meta=meta,
         )
         return link
+
+    @staticmethod
+    @transaction.atomic
+    def toggle_link_status(link: PublicShareLink, is_active: bool, actor, meta=None) -> PublicShareLink:
+        link.is_active = is_active
+        link.save(update_fields=["is_active"])
+        AuditService.log(
+            action=AuditLog.Action.UPDATE,
+            resource_type="PublicShareLink",
+            resource_id=link.id,
+            actor=actor,
+            details={"document_id": str(link.document_id), "is_active": is_active},
+            meta=meta,
+        )
+        return link
+
+    @staticmethod
+    @transaction.atomic
+    def delete_link(link: PublicShareLink, actor, meta=None):
+        link_id = str(link.id)
+        doc_id = str(link.document_id)
+        link.delete()
+        AuditService.log(
+            action=AuditLog.Action.DELETE,
+            resource_type="PublicShareLink",
+            resource_id=link_id,
+            actor=actor,
+            details={"document_id": doc_id},
+            meta=meta,
+        )
 
     @staticmethod
     def _validate_link(link: PublicShareLink):
@@ -173,7 +217,6 @@ class PublicShareService:
     @staticmethod
     @transaction.atomic
     def download_by_public_token(token: str, raw_password: str = "", meta=None):
-        # select_for_update() khóa dòng để tránh race condition vượt max_downloads
         link = (
             PublicShareLink.objects.select_for_update()
             .select_related("document")
@@ -187,7 +230,7 @@ class PublicShareService:
                 raise AuthenticationFailed("Mật khẩu truy cập tài liệu không đúng.")
 
         doc = link.document
-        if not doc.file or not os.path.exists(doc.file.path):
+        if not doc.file or not doc.file.storage.exists(doc.file.name):
             raise NotFound("File tài liệu không tồn tại.")
 
         link.download_count += 1
@@ -201,34 +244,4 @@ class PublicShareService:
             details={"document_id": str(doc.id), "download_count": link.download_count},
             meta=meta,
         )
-        return doc.file.path, os.path.basename(doc.file.name)
-    
-    @staticmethod
-    @transaction.atomic
-    def toggle_link_status(link: PublicShareLink, is_active: bool, actor, meta=None) -> PublicShareLink:
-        link.is_active = is_active
-        link.save(update_fields=["is_active"])
-        AuditService.log(
-            action=AuditLog.Action.UPDATE,
-            resource_type="PublicShareLink",
-            resource_id=link.id,
-            actor=actor,
-            details={"document_id": str(link.document_id), "is_active": is_active},
-            meta=meta,
-        )
-        return link
-
-    @staticmethod
-    @transaction.atomic
-    def delete_link(link: PublicShareLink, actor, meta=None):
-        link_id = str(link.id)
-        doc_id = str(link.document_id)
-        link.delete()
-        AuditService.log(
-            action=AuditLog.Action.DELETE,
-            resource_type="PublicShareLink",
-            resource_id=link_id,
-            actor=actor,
-            details={"document_id": doc_id},
-            meta=meta,
-        )
+        return doc.file.open("rb"), os.path.basename(doc.file.name)

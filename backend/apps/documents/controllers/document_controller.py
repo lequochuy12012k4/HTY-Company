@@ -1,17 +1,26 @@
-from rest_framework import viewsets, status, permissions
+from django.http import FileResponse
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import FileResponse
+
 from core.pagination import StandardResultsPagination, build_pagination_meta
-from core.throttling import UploadRateThrottle, SearchRateThrottle
+from core.throttling import SearchRateThrottle, UploadRateThrottle
 from core.utils import get_client_meta, get_page_params
 from apps.documents.models import Favorite
 from apps.documents.permissions.document_permissions import CanModifyDocument
 from apps.documents.serializers.document_serializer import DocumentSerializer
 from apps.documents.services.document_service import DocumentService
 from apps.documents.services.search_history_service import SearchHistoryService
+
+
+def _parse_int(val):
+    try:
+        return int(val) if val is not None and val != "" else None
+    except ValueError:
+        return None
+
 
 class DocumentController(viewsets.ModelViewSet):
     serializer_class = DocumentSerializer
@@ -53,20 +62,20 @@ class DocumentController(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["get"])
     def download(self, request, pk=None):
-        """Tải hoặc xem trước file tài liệu có xác thực Token"""
         doc = self.get_object()
-        file_path, file_name = DocumentService.get_download_info(
+        file_stream, file_name = DocumentService.get_download_info(
             doc, request.user, meta=get_client_meta(request)
         )
         inline = request.query_params.get("inline", "false").lower() == "true"
 
         response = FileResponse(
-            open(file_path, "rb"),
+            file_stream,
             as_attachment=not inline,
             filename=file_name,
         )
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
 
 class FavoriteController(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -80,11 +89,6 @@ class FavoriteController(APIView):
         serializer = DocumentSerializer(page_qs, many=True, context={"request": request})
         return paginator.get_paginated_response(serializer.data)
 
-def _parse_int(val):
-    try:
-        return int(val) if val is not None and val != "" else None
-    except ValueError:
-        return None
 
 class DocumentSearchController(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -95,7 +99,6 @@ class DocumentSearchController(APIView):
         q = params.get("q", "").strip()
         page, page_size = get_page_params(request)
 
-        # Lưu lịch sử tìm kiếm lên Redis nếu có từ khóa
         if q:
             SearchHistoryService.record_search(request.user.id, q)
 

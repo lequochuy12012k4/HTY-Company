@@ -138,7 +138,7 @@ class DocumentService:
 
     @staticmethod
     def get_download_info(doc: Document, user, meta=None):
-        if not doc.file or not os.path.exists(doc.file.path):
+        if not doc.file or not doc.file.storage.exists(doc.file.name):
             raise NotFound("File tài liệu không tồn tại trên hệ thống.")
 
         AuditService.log(
@@ -149,7 +149,7 @@ class DocumentService:
             details={"title": doc.title, "file_name": os.path.basename(doc.file.name)},
             meta=meta,
         )
-        return doc.file.path, os.path.basename(doc.file.name)
+        return doc.file.open("rb"), os.path.basename(doc.file.name)
 
     @staticmethod
     def search_documents(
