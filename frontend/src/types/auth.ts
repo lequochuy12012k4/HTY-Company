@@ -3,7 +3,7 @@ export type UserRole = "STAFF" | "MANAGER" | "ADMIN";
 export interface User {
   id: string; // UUID
   username: string;
-  full_name: string;
+  fullName: string;
   email: string;
   department: string;
   division: string;

@@ -13,7 +13,7 @@ export default function ProfilePage() {
   const [departments, setDepartments] = useState<string[]>([]);
   const [divisions, setDivisions] = useState<string[]>([]);
 
-  const [fullName, setFullName] = useState(user?.full_name || "");
+  const [fullName, setFullName] = useState(user?.fullName || "");
   const [email, setEmail] = useState(user?.email || "");
   const [department, setDepartment] = useState(user?.department || "");
   const [division, setDivision] = useState(user?.division || "");
@@ -38,7 +38,7 @@ export default function ProfilePage() {
     setProfileMsg("");
     try {
       const payload: Record<string, string> = {
-        full_name: fullName,
+        fullName: fullName,
         email,
         department,
         division,

@@ -13,7 +13,7 @@ export interface UserQueryParams {
 
 export interface UserPayload {
   username: string;
-  full_name: string;
+  fullName: string;
   email: string;
   department: string;
   division: string;

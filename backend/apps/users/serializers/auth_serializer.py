@@ -22,7 +22,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             "required": "Vui lòng nhập tên người dùng.",
         },
     )
-    full_name = serializers.CharField(
+    fullName = serializers.CharField(
         required=True,
         allow_blank=False,
         max_length=150,
@@ -76,7 +76,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "username",
-            "full_name",
+            "fullName",
             "email",
             "department",
             "division",
@@ -93,7 +93,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             )
         return value
 
-    def validate_full_name(self, value):
+    def validate_fullName(self, value):
         value = value.strip()
         if not value:
             raise serializers.ValidationError("Họ và tên không được để trống.")
@@ -116,7 +116,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         temp_user = User(
             username=attrs.get("username", ""),
-            full_name=attrs.get("full_name", ""),
+            fullName=attrs.get("fullName", ""),
             email=attrs.get("email", ""),
         )
         try:

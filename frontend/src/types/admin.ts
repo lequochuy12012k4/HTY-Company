@@ -22,7 +22,7 @@ export interface FileTypeStatItem {
 export interface TopUserItem {
   uploaded_by__id: string;
   uploaded_by__username: string;
-  uploaded_by__full_name: string;
+  uploaded_by__fullName: string;
   uploaded_by__department: string;
   upload_count: number;
   total_size: number;

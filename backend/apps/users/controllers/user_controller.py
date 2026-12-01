@@ -22,7 +22,6 @@ from apps.users.permissions.role_permissions import (
     CanAccessOrModifyUser,
 )
 
-
 class UserController(viewsets.ModelViewSet):
     def get_queryset(self):
         return UserService.get_filtered_users(self.request.user, self.request.query_params)

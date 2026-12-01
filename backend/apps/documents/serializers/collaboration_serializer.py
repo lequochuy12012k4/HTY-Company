@@ -9,7 +9,7 @@ User = get_user_model()
 class DocumentShareSerializer(serializers.ModelSerializer):
     shared_with_email = serializers.EmailField(required=False, allow_blank=True, write_only=True)
     shared_with_username = serializers.CharField(source="shared_with_user.username", read_only=True)
-    shared_with_full_name = serializers.CharField(source="shared_with_user.full_name", read_only=True)
+    shared_with_fullName = serializers.CharField(source="shared_with_user.fullName", read_only=True)
     shared_with_user_email = serializers.EmailField(source="shared_with_user.email", read_only=True)
     granted_by_username = serializers.CharField(source="granted_by.username", read_only=True)
 
@@ -17,7 +17,7 @@ class DocumentShareSerializer(serializers.ModelSerializer):
         model = DocumentShare
         fields = (
             "id", "document", "shared_with_user", "shared_with_email",
-            "shared_with_username", "shared_with_full_name", "shared_with_user_email",
+            "shared_with_username", "shared_with_fullName", "shared_with_user_email",
             "shared_with_department", "permission", "granted_by", "granted_by_username",
             "created_at", "updated_at",
         )
@@ -60,13 +60,13 @@ class DocumentShareSerializer(serializers.ModelSerializer):
 
 class DocumentCommentSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
-    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    fullName = serializers.CharField(source="user.fullName", read_only=True)
     replies = serializers.SerializerMethodField()
 
     class Meta:
         model = DocumentComment
         fields = (
-            "id", "document", "user", "username", "full_name",
+            "id", "document", "user", "username", "fullName",
             "parent", "content", "replies", "created_at", "updated_at",
         )
         read_only_fields = ("id", "document", "user", "created_at", "updated_at")

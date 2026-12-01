@@ -275,11 +275,11 @@ export default function MainLayout({ children }: { children: ReactNode }) {
             {/* User Badge (bên phải hiển thị Họ tên + @username) */}
             <div className="flex items-center gap-2.5 border-l border-gray-200 dark:border-gray-700 pl-3 sm:pl-4">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
-                {(user?.full_name || user?.username || "U").charAt(0).toUpperCase()}
+                {(user?.fullName || user?.username || "U").charAt(0).toUpperCase()}
               </div>
               <div className="hidden sm:block text-left leading-tight">
                 <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">
-                  {user?.full_name || user?.username}
+                  {user?.fullName || user?.username}
                 </p>
                 <p className="text-[11px] text-gray-500 dark:text-gray-400">
                   @{user?.username}

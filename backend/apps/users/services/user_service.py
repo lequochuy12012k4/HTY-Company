@@ -6,29 +6,29 @@ from apps.users.models import User
 from .redis_token_service import RedisTokenService
 
 DEPARTMENT_DIVISIONS_MAP = {
-    "IT": [
-        "Phần mềm",
-        "Ban Hạ tầng & Bảo mật",
-        "Ban Dữ liệu & AI",
-    ],
-    "Phòng Kỹ thuật": [
-        "Ban Phát triển sản phẩm",
-        "Ban Bảo trì & Vận hành",
-        "Ban Kiểm thử (QA/QC)",
-    ],
-    "Phòng Kinh doanh": [
-        "Ban Phát triển thị trường",
-        "Ban Chăm sóc khách hàng",
-        "Ban Marketing",
-    ],
-    "Phòng Nhân sự": [
-        "Ban Tuyển dụng & Đào tạo",
-        "Ban Tiền lương & Phúc lợi (C&B)",
-    ],
-    "Phòng Kế toán - Tài chính": [
-        "Ban Kế toán tổng hợp",
-        "Ban Kiểm soát tài chính",
-    ],
+    # "IT": [
+    #     "Phần mềm",
+    #     "Ban Hạ tầng & Bảo mật",
+    #     "Ban Dữ liệu & AI",
+    # ],
+    # "Phòng Kỹ thuật": [
+    #     "Ban Phát triển sản phẩm",
+    #     "Ban Bảo trì & Vận hành",
+    #     "Ban Kiểm thử (QA/QC)",
+    # ],
+    # "Phòng Kinh doanh": [
+    #     "Ban Phát triển thị trường",
+    #     "Ban Chăm sóc khách hàng",
+    #     "Ban Marketing",
+    # ],
+    # "Phòng Nhân sự": [
+    #     "Ban Tuyển dụng & Đào tạo",
+    #     "Ban Tiền lương & Phúc lợi (C&B)",
+    # ],
+    # "Phòng Kế toán - Tài chính": [
+    #     "Ban Kế toán tổng hợp",
+    #     "Ban Kiểm soát tài chính",
+    # ],
 }
 
 DEPARTMENT_OPTIONS = list(DEPARTMENT_DIVISIONS_MAP.keys())
@@ -52,7 +52,7 @@ class UserService:
         if search:
             qs = qs.filter(
                 Q(username__icontains=search)
-                | Q(full_name__icontains=search)
+                | Q(fullName__icontains=search)
                 | Q(email__icontains=search)
             )
         if params.get("role"):

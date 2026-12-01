@@ -7,7 +7,7 @@ export interface NotificationItem {
   document_title: string | null;
   actor: string | null;
   actor_username: string | null;
-  actor_full_name: string | null;
+  actor_fullName: string | null;
   is_read: boolean;
   created_at: string;
 }

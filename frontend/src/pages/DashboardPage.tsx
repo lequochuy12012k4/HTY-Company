@@ -8,7 +8,7 @@ export default function DashboardPage() {
       <div className="mx-auto max-w-3xl rounded-2xl border border-slate-700 bg-[#1e2634] p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold">Xin chào, {user?.full_name}</h1>
+            <h1 className="text-xl font-bold">Xin chào, {user?.fullName}</h1>
             <p className="text-sm text-slate-400">
               {user?.department} - {user?.division} | Vai trò:{" "}
               <span className="font-semibold text-blue-400">{user?.role_display}</span>

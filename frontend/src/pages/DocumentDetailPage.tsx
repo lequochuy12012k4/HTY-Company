@@ -382,7 +382,7 @@ export default function DocumentDetailPage() {
                       <datalist id="company-user-emails">
                         {companyUsers.map((u) => (
                           <option key={u.id} value={u.email}>
-                            {u.full_name} (@{u.username})
+                            {u.fullName} (@{u.username})
                           </option>
                         ))}
                       </datalist>
@@ -564,7 +564,7 @@ export default function DocumentDetailPage() {
         <form onSubmit={handlePostComment} className="space-y-2">
           {replyTo && (
             <div className="flex items-center justify-between rounded bg-gray-800 px-3 py-1.5 text-xs text-blue-300">
-              <span>Đang trả lời {replyTo.full_name}</span>
+              <span>Đang trả lời {replyTo.fullName}</span>
               <button
                 type="button"
                 onClick={() => setReplyTo(null)}
@@ -598,7 +598,7 @@ export default function DocumentDetailPage() {
               <div key={c.id} className="rounded-lg border border-gray-800 bg-[#111827]/60 p-3.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-gray-200">
-                    {c.full_name} (@{c.username})
+                    {c.fullName} (@{c.username})
                   </span>
                   <div className="flex gap-3">
                     <button onClick={() => setReplyTo(c)} className="text-blue-400 hover:underline">
@@ -624,7 +624,7 @@ export default function DocumentDetailPage() {
                   <div className="mt-3 space-y-2 border-l-2 border-gray-700 pl-3">
                     {c.replies.map((r) => (
                       <div key={r.id}>
-                        <span className="font-semibold text-gray-200">{r.full_name}: </span>
+                        <span className="font-semibold text-gray-200">{r.fullName}: </span>
                         <span className="text-gray-300">{r.content}</span>
                       </div>
                     ))}

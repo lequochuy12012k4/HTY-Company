@@ -5,7 +5,7 @@ export interface DocumentShare {
   document: string;
   shared_with_user: string | null;
   shared_with_username: string | null;
-  shared_with_full_name: string | null;
+  shared_with_fullName: string | null;
   shared_with_user_email: string | null; // <-- Thêm dòng này
   shared_with_department: string;
   permission: SharePermission;
@@ -20,7 +20,7 @@ export interface DocumentComment {
   document: string;
   user: string;
   username: string;
-  full_name: string;
+  fullName: string;
   parent: string | null;
   content: string;
   replies: DocumentComment[];

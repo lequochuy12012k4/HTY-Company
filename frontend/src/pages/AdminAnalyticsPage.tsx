@@ -128,7 +128,7 @@ export default function AdminAnalyticsPage() {
             {data.top_users.map((u) => (
               <div key={u.uploaded_by__id} className="flex items-center justify-between py-2.5">
                 <div>
-                  <p className="font-semibold text-gray-100">{u.uploaded_by__full_name}</p>
+                  <p className="font-semibold text-gray-100">{u.uploaded_by__fullName}</p>
                   <p className="text-gray-400">@{u.uploaded_by__username} • {u.uploaded_by__department}</p>
                 </div>
                 <span className="font-bold text-blue-400">{u.upload_count} tài liệu</span>

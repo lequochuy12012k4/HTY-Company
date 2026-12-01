@@ -4,7 +4,6 @@ from rest_framework.throttling import BaseThrottle
 
 redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
 
-
 class RedisRateThrottle(BaseThrottle):
     scope = "api"
     limit = 60    # Số request tối đa
@@ -47,15 +46,13 @@ class LoginRateThrottle(RedisRateThrottle):
 
 class RegisterRateThrottle(RedisRateThrottle):
     scope = "register"
-    limit = 3
-    window = 300
-
+    limit = 5
+    window = 60
 
 class UploadRateThrottle(RedisRateThrottle):
     scope = "upload"
     limit = 10
     window = 60
-
 
 class SearchRateThrottle(RedisRateThrottle):
     scope = "search"
