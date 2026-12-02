@@ -170,6 +170,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
+    "NUM_PROXIES": int(os.getenv("DRF_NUM_PROXIES", 1)) if not DEBUG else None,
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "HTY Company API",
