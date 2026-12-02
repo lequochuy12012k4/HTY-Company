@@ -47,7 +47,14 @@ class LoginRateThrottle(RedisRateThrottle):
 class RegisterRateThrottle(RedisRateThrottle):
     scope = "register"
     limit = 5
-    window = 60
+    window = 300
+
+    def get_cache_key(self, request, view):
+        ip = self.get_ident(request)
+        email = str(request.data.get("email", "")).strip().lower()
+        if email:
+            return f"hty_company:ratelimit:{self.scope}:ip:{ip}:email:{email}"
+        return f"hty_company:ratelimit:{self.scope}:ip:{ip}"
 
 class UploadRateThrottle(RedisRateThrottle):
     scope = "upload"
