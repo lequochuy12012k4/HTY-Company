@@ -30,17 +30,14 @@ class RegisterController(APIView):
         )
 
 def _set_refresh_cookie(response: Response, token: str):
-    # Nếu dùng proxy cùng domain (khuyên dùng) hoặc localhost -> SameSite="Lax"
-    # Nếu gọi thẳng khác domain (.workers.dev -> .onrender.com) -> đặt COOKIE_SAMESITE=None trong .env
-    samesite = "Lax" if settings.DEBUG else "None"
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
         value=token,
         max_age=REFRESH_COOKIE_MAX_AGE,
         httponly=True,
-        secure=not settings.DEBUG,  # Production HTTPS bắt buộc True
-        samesite=samesite,
-        path="/api/auth",           # Chỉ gửi cookie cho các endpoint /api/auth/*
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        path="/api/auth",
     )
 
 class LoginController(APIView):
