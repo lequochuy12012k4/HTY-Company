@@ -1,4 +1,6 @@
 from django.http import FileResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -22,6 +24,7 @@ def _parse_int(val):
         return None
 
 
+@extend_schema(tags=["Documents"])
 class DocumentController(viewsets.ModelViewSet):
     serializer_class = DocumentSerializer
     permission_classes = [permissions.IsAuthenticated, CanModifyDocument]
@@ -50,6 +53,7 @@ class DocumentController(viewsets.ModelViewSet):
             instance, self.request.user, meta=get_client_meta(self.request)
         )
 
+    @extend_schema(request=None, responses={200: dict})
     @action(detail=True, methods=["post"])
     def favorite(self, request, pk=None):
         doc = self.get_object()
@@ -60,6 +64,10 @@ class DocumentController(viewsets.ModelViewSet):
         code = status.HTTP_201_CREATED if is_fav else status.HTTP_200_OK
         return Response({"is_favorited": is_fav, "message": msg}, status=code)
 
+    @extend_schema(
+        parameters=[OpenApiParameter("inline", OpenApiTypes.BOOL, required=False)],
+        responses={(200, "application/octet-stream"): OpenApiTypes.BINARY},
+    )
     @action(detail=True, methods=["get"])
     def download(self, request, pk=None):
         doc = self.get_object()
@@ -80,6 +88,14 @@ class DocumentController(viewsets.ModelViewSet):
 class FavoriteController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Documents"],
+        parameters=[
+            OpenApiParameter("page", OpenApiTypes.INT, required=False),
+            OpenApiParameter("page_size", OpenApiTypes.INT, required=False),
+        ],
+        responses={200: DocumentSerializer(many=True)},
+    )
     def get(self, request):
         fav_ids = Favorite.objects.filter(user=request.user).values_list("document_id", flat=True)
         docs = DocumentService.get_queryset_for_user(request.user).filter(id__in=fav_ids)
@@ -94,6 +110,28 @@ class DocumentSearchController(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [SearchRateThrottle]
 
+    @extend_schema(
+        tags=["Search"],
+        parameters=[
+            OpenApiParameter("q", OpenApiTypes.STR, required=False, description="Từ khóa tìm kiếm"),
+            OpenApiParameter("mode", OpenApiTypes.STR, enum=["smart", "phrase", "wildcard"], required=False),
+            OpenApiParameter("file_type", OpenApiTypes.STR, required=False, description="VD: pdf,docx"),
+            OpenApiParameter("author_id", OpenApiTypes.UUID, required=False),
+            OpenApiParameter("department", OpenApiTypes.STR, required=False),
+            OpenApiParameter("category_id", OpenApiTypes.UUID, required=False),
+            OpenApiParameter("tag_ids", OpenApiTypes.STR, required=False, description="Danh sách UUID cách nhau bởi dấu phẩy"),
+            OpenApiParameter("created_from", OpenApiTypes.DATE, required=False),
+            OpenApiParameter("created_to", OpenApiTypes.DATE, required=False),
+            OpenApiParameter("updated_from", OpenApiTypes.DATE, required=False),
+            OpenApiParameter("updated_to", OpenApiTypes.DATE, required=False),
+            OpenApiParameter("min_size", OpenApiTypes.INT, required=False),
+            OpenApiParameter("max_size", OpenApiTypes.INT, required=False),
+            OpenApiParameter("sort_by", OpenApiTypes.STR, enum=["relevance", "newest", "oldest", "largest", "smallest"], required=False),
+            OpenApiParameter("page", OpenApiTypes.INT, required=False),
+            OpenApiParameter("page_size", OpenApiTypes.INT, required=False),
+        ],
+        responses={200: DocumentSerializer(many=True)},
+    )
     def get(self, request):
         params = request.query_params
         q = params.get("q", "").strip()

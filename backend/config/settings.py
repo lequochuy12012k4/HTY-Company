@@ -29,7 +29,7 @@ INSTALLED_APPS = [
     "apps.documents",
     "apps.audit",
     "apps.notifications",
-    'drf_yasg'
+    "drf_spectacular",
 ]
 
 MIDDLEWARE = [
@@ -168,8 +168,20 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardResultsPagination",
     "PAGE_SIZE": 10,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
-
+SPECTACULAR_SETTINGS = {
+    "TITLE": "HTY Company API",
+    "DESCRIPTION": "API Hệ thống Quản lý Tài liệu Nội bộ (Django MVC + PostgreSQL + Redis + Kafka + Elasticsearch/OpenSearch)",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,  # Hỗ trợ nút Choose File upload trên Swagger UI
+    "SWAGGER_UI_SETTINGS": {
+        "persistAuthorization": True,  # F5 trang không bị mất token đã đăng nhập
+        "filter": True,                # Có ô tìm kiếm endpoint trên Swagger
+        "docExpansion": "none",
+    },
+}
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),

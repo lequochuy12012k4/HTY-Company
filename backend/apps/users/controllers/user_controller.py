@@ -1,27 +1,25 @@
-from rest_framework import viewsets, status, permissions
+from drf_spectacular.utils import extend_schema
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from core.utils import get_client_meta
 from apps.users.models import User
+from apps.users.permissions.role_permissions import (
+    CanAccessOrModifyUser,
+    IsAdminOrManager,
+    IsAdminRole,
+)
 from apps.users.serializers.user_serializer import (
-    UserSerializer,
     UserCreateSerializer,
+    UserSerializer,
     UserUpdateSerializer,
 )
-from apps.users.services.user_service import (
-    UserService,
-    DEPARTMENT_OPTIONS,
-    DIVISION_OPTIONS,
-    DEPARTMENT_DIVISIONS_MAP,
-)
 from apps.users.services.department_service import DepartmentService
-from apps.users.permissions.role_permissions import (
-    IsAdminRole,
-    IsAdminOrManager,
-    CanAccessOrModifyUser,
-)
+from apps.users.services.user_service import UserService
 
+
+@extend_schema(tags=["Users"])
 class UserController(viewsets.ModelViewSet):
     def get_queryset(self):
         return UserService.get_filtered_users(self.request.user, self.request.query_params)
@@ -60,6 +58,8 @@ class UserController(viewsets.ModelViewSet):
         UserService.delete_user(instance, actor=request.user, meta=get_client_meta(request))
         return Response({"message": "Đã xóa người dùng thành công"}, status=status.HTTP_200_OK)
 
+    @extend_schema(methods=["GET"], responses={200: UserSerializer})
+    @extend_schema(methods=["PATCH"], request=UserUpdateSerializer, responses={200: UserSerializer})
     @action(detail=False, methods=["get", "patch"])
     def me(self, request):
         if request.method == "GET":
@@ -71,6 +71,7 @@ class UserController(viewsets.ModelViewSet):
         UserService.update_user(serializer, actor=request.user, meta=get_client_meta(request))
         return Response(UserSerializer(request.user).data)
 
+    @extend_schema(responses={200: dict})
     @action(detail=False, methods=["get"])
     def options(self, request):
         dept_map = DepartmentService.get_department_divisions_map()

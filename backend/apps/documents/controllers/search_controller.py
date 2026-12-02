@@ -1,4 +1,6 @@
-from rest_framework import viewsets, permissions, status
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -7,6 +9,7 @@ from apps.documents.serializers.saved_search_serializer import SavedSearchSerial
 from apps.documents.services.search_history_service import SearchHistoryService
 
 
+@extend_schema(tags=["Search"])
 class SavedSearchController(viewsets.ModelViewSet):
     serializer_class = SavedSearchSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -21,11 +24,21 @@ class SavedSearchController(viewsets.ModelViewSet):
 class SearchHistoryController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Search"],
+        parameters=[OpenApiParameter("limit", OpenApiTypes.INT, required=False)],
+        responses={200: dict},
+    )
     def get(self, request):
         limit = min(15, max(1, int(request.query_params.get("limit", 10))))
         history = SearchHistoryService.get_history(request.user.id, limit=limit)
         return Response({"history": history})
 
+    @extend_schema(
+        tags=["Search"],
+        parameters=[OpenApiParameter("q", OpenApiTypes.STR, required=False, description="Bỏ trống để xóa toàn bộ")],
+        responses={200: dict},
+    )
     def delete(self, request):
         q = request.query_params.get("q")
         if q:

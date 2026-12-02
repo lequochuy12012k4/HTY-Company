@@ -1,6 +1,8 @@
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
-from rest_framework import permissions, status
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import permissions, serializers as drf_serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -31,13 +33,15 @@ def _get_accessible_doc_or_404(user, doc_id):
 class DocumentShareListCreateController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Collaboration"], responses={200: DocumentShareSerializer(many=True)})
     def get(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
-        if not is_document_owner_or_404_check(request.user, doc):
+        if not is_document_owner_or_manager(request.user, doc):
             raise PermissionDenied("Bạn không có quyền xem danh sách chia sẻ tài liệu này.")
         shares = doc.shares.select_related("shared_with_user", "granted_by").all()
         return Response(DocumentShareSerializer(shares, many=True).data)
 
+    @extend_schema(tags=["Collaboration"], request=DocumentShareSerializer, responses={201: DocumentShareSerializer})
     def post(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
@@ -48,13 +52,10 @@ class DocumentShareListCreateController(APIView):
         return Response(DocumentShareSerializer(share).data, status=status.HTTP_201_CREATED)
 
 
-def is_document_owner_or_404_check(user, doc):
-    return is_document_owner_or_manager(user, doc)
-
-
 class DocumentShareDetailController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Collaboration"], request=DocumentShareSerializer, responses={200: DocumentShareSerializer})
     def patch(self, request, doc_id, share_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
@@ -65,6 +66,7 @@ class DocumentShareDetailController(APIView):
         DocumentShareService.update_share(serializer, request.user, meta=get_client_meta(request))
         return Response(DocumentShareSerializer(share).data)
 
+    @extend_schema(tags=["Collaboration"], responses={200: dict})
     def delete(self, request, doc_id, share_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
@@ -77,6 +79,14 @@ class DocumentShareDetailController(APIView):
 class DocumentCommentListCreateController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Collaboration"],
+        parameters=[
+            OpenApiParameter("page", OpenApiTypes.INT, required=False),
+            OpenApiParameter("page_size", OpenApiTypes.INT, required=False),
+        ],
+        responses={200: DocumentCommentSerializer(many=True)},
+    )
     def get(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         comments = doc.comments.filter(parent__isnull=True).select_related("user")
@@ -84,6 +94,7 @@ class DocumentCommentListCreateController(APIView):
         page_qs = paginator.paginate_queryset(comments, request, view=self)
         return paginator.get_paginated_response(DocumentCommentSerializer(page_qs, many=True).data)
 
+    @extend_schema(tags=["Collaboration"], request=DocumentCommentSerializer, responses={201: DocumentCommentSerializer})
     def post(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         serializer = DocumentCommentSerializer(data=request.data)
@@ -95,6 +106,7 @@ class DocumentCommentListCreateController(APIView):
 class DocumentCommentDetailController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Collaboration"], request=DocumentCommentSerializer, responses={200: DocumentCommentSerializer})
     def patch(self, request, doc_id, comment_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         comment = get_object_or_404(DocumentComment, id=comment_id, document=doc)
@@ -105,6 +117,7 @@ class DocumentCommentDetailController(APIView):
         serializer.save()
         return Response(serializer.data)
 
+    @extend_schema(tags=["Collaboration"], responses={200: dict})
     def delete(self, request, doc_id, comment_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         comment = get_object_or_404(DocumentComment, id=comment_id, document=doc)
@@ -117,6 +130,7 @@ class DocumentCommentDetailController(APIView):
 class PublicShareManageController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Public Share"], responses={200: PublicShareLinkSerializer(many=True)})
     def get(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
@@ -124,6 +138,7 @@ class PublicShareManageController(APIView):
         links = doc.public_links.select_related("created_by").all()
         return Response(PublicShareLinkSerializer(links, many=True, context={"request": request}).data)
 
+    @extend_schema(tags=["Public Share"], request=PublicShareCreateSerializer, responses={201: PublicShareLinkSerializer})
     def post(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
@@ -142,6 +157,14 @@ class PublicShareManageController(APIView):
 class PublicShareRevokeController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Public Share"],
+        request=inline_serializer(
+            name="PublicShareToggleRequest",
+            fields={"is_active": drf_serializers.BooleanField(required=False)},
+        ),
+        responses={200: PublicShareLinkSerializer},
+    )
     def patch(self, request, doc_id, link_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         link = get_object_or_404(PublicShareLink, id=link_id, document=doc)
@@ -155,6 +178,7 @@ class PublicShareRevokeController(APIView):
         )
         return Response(PublicShareLinkSerializer(updated, context={"request": request}).data)
 
+    @extend_schema(tags=["Public Share"], responses={200: dict})
     def delete(self, request, doc_id, link_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         link = get_object_or_404(PublicShareLink, id=link_id, document=doc)
@@ -169,9 +193,18 @@ class PublicShareAccessController(APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [PublicShareRateThrottle]
 
+    @extend_schema(tags=["Public Share"], responses={200: dict})
     def get(self, request, token):
         return Response(PublicShareService.get_public_metadata(token))
 
+    @extend_schema(
+        tags=["Public Share"],
+        request=inline_serializer(
+            name="PublicShareDownloadRequest",
+            fields={"password": drf_serializers.CharField(required=False, allow_blank=True)},
+        ),
+        responses={(200, "application/octet-stream"): OpenApiTypes.BINARY},
+    )
     def post(self, request, token):
         password = request.data.get("password", "")
         file_stream, file_name = PublicShareService.download_by_public_token(

@@ -1,7 +1,8 @@
 from rest_framework import status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers as drf_serializers
 from core.throttling import LoginRateThrottle, RegisterRateThrottle
 from core.utils import get_client_meta
 from apps.users.serializers.auth_serializer import RegisterSerializer, LoginSerializer
@@ -13,6 +14,7 @@ class RegisterController(APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [RegisterRateThrottle]
 
+    @extend_schema(tags=["Auth"], request=RegisterSerializer, responses={201: UserSerializer})
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -27,6 +29,7 @@ class LoginController(APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [LoginRateThrottle]
 
+    @extend_schema(tags=["Auth"], request=LoginSerializer)
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -45,6 +48,13 @@ class LoginController(APIView):
 class RefreshTokenController(APIView):
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(
+        tags=["Auth"],
+        request=inline_serializer(
+            name="RefreshTokenRequest",
+            fields={"refreshToken": drf_serializers.CharField()},
+        ),
+    )
     def post(self, request):
         raw_refresh = request.data.get("refreshToken")
         if not raw_refresh:
@@ -60,6 +70,16 @@ class RefreshTokenController(APIView):
 class LogoutController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Auth"],
+        request=inline_serializer(
+            name="LogoutRequest",
+            fields={
+                "refreshToken": drf_serializers.CharField(required=False),
+                "all_devices": drf_serializers.BooleanField(default=False, required=False),
+            },
+        ),
+    )
     def post(self, request):
         AuthService.logout(
             user=request.user,
@@ -74,5 +94,7 @@ class LogoutController(APIView):
 class MeController(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = []
+    
+    @extend_schema(tags=["Auth"], responses={200: UserSerializer})
     def get(self, request):
         return Response(UserSerializer(request.user).data)

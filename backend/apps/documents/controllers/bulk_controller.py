@@ -1,4 +1,6 @@
 from django.http import FileResponse, HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -7,8 +9,8 @@ from core.utils import get_client_meta
 from apps.documents.serializers.bulk_serializer import (
     BulkIdsSerializer,
     BulkMoveSerializer,
-    BulkTagSerializer,
     BulkShareSerializer,
+    BulkTagSerializer,
 )
 from apps.documents.services.bulk_service import BulkDocumentService
 
@@ -16,6 +18,7 @@ from apps.documents.services.bulk_service import BulkDocumentService
 class BulkDeleteController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Bulk & Export"], request=BulkIdsSerializer, responses={200: dict})
     def post(self, request):
         serializer = BulkIdsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -28,6 +31,7 @@ class BulkDeleteController(APIView):
 class BulkMoveController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Bulk & Export"], request=BulkMoveSerializer, responses={200: dict})
     def post(self, request):
         serializer = BulkMoveSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -43,6 +47,7 @@ class BulkMoveController(APIView):
 class BulkTagController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Bulk & Export"], request=BulkTagSerializer, responses={200: dict})
     def post(self, request):
         serializer = BulkTagSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -59,6 +64,7 @@ class BulkTagController(APIView):
 class BulkShareController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(tags=["Bulk & Export"], request=BulkShareSerializer, responses={201: dict})
     def post(self, request):
         serializer = BulkShareSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -77,6 +83,11 @@ class BulkShareController(APIView):
 class BulkDownloadZipController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Bulk & Export"],
+        request=BulkIdsSerializer,
+        responses={(200, "application/zip"): OpenApiTypes.BINARY},
+    )
     def post(self, request):
         serializer = BulkIdsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -89,6 +100,14 @@ class BulkDownloadZipController(APIView):
 class DocumentExportController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        tags=["Bulk & Export"],
+        parameters=[
+            OpenApiParameter("format", OpenApiTypes.STR, enum=["xlsx", "csv"], required=False),
+            OpenApiParameter("ids", OpenApiTypes.STR, required=False, description="Danh sách UUID cách nhau bởi dấu phẩy"),
+        ],
+        responses={(200, "application/octet-stream"): OpenApiTypes.BINARY},
+    )
     def get(self, request):
         export_format = request.query_params.get("format", "xlsx").lower()
         ids_raw = request.query_params.get("ids", "")
