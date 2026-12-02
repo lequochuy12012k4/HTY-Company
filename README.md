@@ -13,6 +13,7 @@
 
 * **Frontend (Cloudflare Pages):** `https://hty-company.quochuy120124.workers.dev`
 * **Backend API (Render):** `https://hty-company-production.onrender.com/api/health`
+* **Swagger API (Render):** `https://hty-company-production.onrender.com/api/docs`
 
 > Nếu hệ thống Cloud miễn phí đang ở chế độ ngủ hoặc cần hỗ trợ demo trực tiếp, bạn có thể liên hệ tôi qua:
 
