@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AxiosError } from "axios";
-import { Eye, EyeOff } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { authApi } from "../api/authApi";
 import type { RegisterPayload } from "../types/auth";
 import type { FieldErrors } from "../types/common";
@@ -11,7 +11,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<RegisterPayload>({
     username: "",
-    fullName: "",
+    full_name: "",
     email: "",
     department: "",
     division: "",
@@ -23,6 +23,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [cooldown, setCooldown] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -35,6 +36,14 @@ export default function RegisterPage() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
   const availableDivisions = form.department
     ? departmentDivisions[form.department] || []
     : [];
@@ -44,7 +53,6 @@ export default function RegisterPage() {
     setForm((prev) => ({
       ...prev,
       [name]: value,
-      // Đổi phòng thì reset lại ban đã chọn trước đó
       ...(name === "department" ? { division: "" } : {}),
     }));
     setErrors((prev) => {
@@ -52,14 +60,16 @@ export default function RegisterPage() {
       delete next[name];
       if (name === "department") delete next.division;
       delete next.general;
+      delete next.detail;
       return next;
     });
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setErrors({});
+    if (cooldown > 0) return;
 
+    setErrors({});
     if (form.password !== confirmPassword) {
       setErrors({ confirm_password: "Xác nhận mật khẩu không khớp." });
       return;
@@ -70,12 +80,22 @@ export default function RegisterPage() {
       await authApi.register(form);
       navigate("/login", { state: { registered: true } });
     } catch (err) {
-      const axiosErr = err as AxiosError<FieldErrors>;
-      const data = axiosErr.response?.data;
-      if (data && typeof data === "object") {
-        setErrors(data);
+      const axiosErr = err as AxiosError<FieldErrors & { detail?: string; retry_after?: number }>;
+      if (axiosErr.response?.status === 429) {
+        const wait = Number(axiosErr.response.data?.retry_after) || 300;
+        setCooldown(wait);
+        setErrors({
+          general:
+            axiosErr.response.data?.detail ||
+            `Bạn đã gửi yêu cầu đăng ký quá nhiều lần. Vui lòng thử lại sau ${wait} giây.`,
+        });
       } else {
-        setErrors({ general: "Đăng ký thất bại, vui lòng thử lại." });
+        const data = axiosErr.response?.data;
+        if (data && typeof data === "object") {
+          setErrors(data);
+        } else {
+          setErrors({ general: "Đăng ký thất bại, vui lòng thử lại." });
+        }
       }
     } finally {
       setSubmitting(false);
@@ -94,6 +114,8 @@ export default function RegisterPage() {
       </div>
     );
   };
+
+  const generalBanner = errors.general || errors.detail || errors.non_field_errors;
 
   const inputClass =
     "w-full rounded-[5px] border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-[#374151] dark:text-gray-100";
@@ -116,10 +138,17 @@ export default function RegisterPage() {
           Đăng ký
         </h2>
 
-        {errors.general && (
-          <div className="mb-4 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
-            {String(errors.general)}
+        {cooldown > 0 ? (
+          <div className="mb-4 flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+            <span>Bạn đăng ký quá nhiều lần! Vui lòng thử lại sau <strong>{cooldown} giây</strong>.</span>
           </div>
+        ) : (
+          generalBanner && (
+            <div className="mb-4 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+              {Array.isArray(generalBanner) ? generalBanner.join(" ") : String(generalBanner)}
+            </div>
+          )
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -145,14 +174,14 @@ export default function RegisterPage() {
             </label>
             <input
               type="text"
-              name="fullName"
-              value={form.fullName}
+              name="full_name"
+              value={form.full_name}
               onChange={handleChange}
               placeholder="Họ và tên"
               className={inputClass}
               required
             />
-            {renderFieldError("fullName")}
+            {renderFieldError("full_name")}
           </div>
 
           <div>
@@ -275,10 +304,14 @@ export default function RegisterPage() {
           <div className="pt-2">
             <button
               type="submit"
-              disabled={submitting}
-              className="rounded-[5px] bg-[#2563eb] px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-500 disabled:opacity-50"
+              disabled={submitting || cooldown > 0}
+              className="rounded-[5px] bg-[#2563eb] px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Đang xử lý..." : "Đăng ký"}
+              {cooldown > 0
+                ? `Thử lại sau (${cooldown}s)`
+                : submitting
+                ? "Đang xử lý..."
+                : "Đăng ký"}
             </button>
           </div>
         </form>

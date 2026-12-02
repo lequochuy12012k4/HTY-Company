@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { AxiosError } from "axios";
-import { Eye, EyeOff } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeSwitcher from "../components/ThemeSwitcher";
 
@@ -20,11 +20,22 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [cooldown, setCooldown] = useState(0);
   const [forgotNotice, setForgotNotice] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (cooldown > 0) return;
+
     setError("");
     setForgotNotice(false);
     setSubmitting(true);
@@ -32,8 +43,17 @@ export default function LoginPage() {
       await login(username, password);
       navigate("/");
     } catch (err) {
-      const axiosErr = err as AxiosError<{ detail?: string }>;
-      setError(axiosErr.response?.data?.detail || "Đăng nhập thất bại.");
+      const axiosErr = err as AxiosError<{ detail?: string; retry_after?: number }>;
+      if (axiosErr.response?.status === 429) {
+        const wait = axiosErr.response.data?.retry_after || 60;
+        setCooldown(wait);
+        setError(
+          axiosErr.response.data?.detail ||
+            `Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau ${wait} giây.`
+        );
+      } else {
+        setError(axiosErr.response?.data?.detail || "Đăng nhập thất bại.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -66,10 +86,17 @@ export default function LoginPage() {
           </div>
         )}
 
-        {error && (
-          <div className="mb-4 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
-            {error}
+        {cooldown > 0 ? (
+          <div className="mb-4 flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+            <span>Bạn thao tác quá nhanh! Vui lòng thử lại sau <strong>{cooldown} giây</strong>.</span>
           </div>
+        ) : (
+          error && (
+            <div className="mb-4 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+              {error}
+            </div>
+          )
         )}
 
         {forgotNotice && (
@@ -119,10 +146,14 @@ export default function LoginPage() {
           <div className="flex items-center justify-between pt-2">
             <button
               type="submit"
-              disabled={submitting}
-              className="rounded-[5px] bg-[#2563eb] px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-500 disabled:opacity-50"
+              disabled={submitting || cooldown > 0}
+              className="rounded-[5px] bg-[#2563eb] px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Đang xử lý..." : "Đăng nhập"}
+              {cooldown > 0
+                ? `Thử lại sau (${cooldown}s)`
+                : submitting
+                ? "Đang xử lý..."
+                : "Đăng nhập"}
             </button>
 
             <button
