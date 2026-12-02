@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.documents",
     "apps.audit",
     "apps.notifications",
+    'drf_yasg'
 ]
 
 MIDDLEWARE = [
