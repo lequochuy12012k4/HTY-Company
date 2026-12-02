@@ -178,22 +178,22 @@ pip install -r requirements.txt
 
 Tạo file `backend/.env`:
 ```env
-DEBUG=True
-SECRET_KEY=django-insecure-change-this-in-production
-ALLOWED_HOSTS=localhost,127.0.0.1
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+DEBUG=
+SECRET_KEY=
+ALLOWED_HOSTS=
+CORS_ALLOWED_ORIGINS=
 
-DB_NAME=hty_company
-DB_USER=hty_admin
-DB_PASSWORD=hty_password_123
-DB_HOST=localhost
-DB_PORT=5432
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
+DB_HOST=
+DB_PORT=
 
-REDIS_URL=redis://localhost:6379/0
-KAFKA_BOOTSTRAP_SERVERS=localhost:9092
-SEARCH_BACKEND=elasticsearch
-ELASTICSEARCH_URL=http://localhost:9200
-JWT_ISSUER=hty-company-api
+REDIS_URL=
+KAFKA_BOOTSTRAP_SERVERS=
+SEARCH_BACKEND=
+ELASTICSEARCH_URL=
+JWT_ISSUER=
 ```
 
 Chạy migration và tạo tài khoản Admin:
