@@ -8,23 +8,23 @@ export default function LandingPage() {
     <div className="min-h-screen bg-gray-100 text-gray-900 dark:bg-[#111827] dark:text-gray-100 flex flex-col transition-colors">
       {/* Header */}
       <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1f2937]">
-        <div className="container mx-auto flex h-16 items-center justify-between px-6">
+        <div className="container mx-auto flex h-16 items-center justify-between gap-2 px-4 sm:px-6">
           <Link
             to="/"
-            className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-gray-900 dark:text-white"
+            className="flex items-center gap-2 text-lg sm:text-2xl font-bold tracking-tight whitespace-nowrap text-gray-900 dark:text-white"
           >
             <img
               src="/icon.png"
               alt="HTY Company"
-              className="h-9 w-9 rounded-md object-cover shrink-0"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-md object-cover shrink-0"
             />
             <span>HTY Company</span>
           </Link>
-          <div className="flex items-center gap-4">
-            <ThemeSwitcher />
+          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+            <ThemeSwitcher compact />
             <Link
               to="/login"
-              className="text-base font-medium text-gray-600 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+              className="text-sm sm:text-base font-medium whitespace-nowrap text-gray-600 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
             >
               Đăng nhập
             </Link>

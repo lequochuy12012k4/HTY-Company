@@ -69,7 +69,7 @@ class RefreshTokenController(APIView):
         tags=["Auth"],
         request=inline_serializer(
             name="RefreshTokenRequest",
-            fields={"refreshToken": drf_serializers.CharField()},
+            fields={"refreshToken": drf_serializers.CharField(required=False, help_text="Refresh token (nếu không dùng HttpOnly Cookie)")},
         ),
     )
     def post(self, request):
