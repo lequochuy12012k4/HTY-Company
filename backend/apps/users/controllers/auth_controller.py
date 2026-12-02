@@ -13,7 +13,7 @@ from django.conf import settings
 
 
 REFRESH_COOKIE_NAME = os.getenv("REFRESH_COOKIE_NAME", "refreshToken")
-REFRESH_COOKIE_MAX_AGE = int(os.getenv("REFRESH_COOKIE_MAX_AGE", 7 * 24 * 3600))  # 7 days
+REFRESH_COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 days
 
 class RegisterController(APIView):
     permission_classes = [permissions.AllowAny]
@@ -90,7 +90,7 @@ class RefreshTokenController(APIView):
 class LogoutController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def post(self, request):
+    def post(self, request, token:str):
         raw_refresh = request.COOKIES.get(REFRESH_COOKIE_NAME) or request.data.get("refreshToken")
         AuthService.logout(
             user=request.user,
@@ -102,8 +102,12 @@ class LogoutController(APIView):
         response = Response({"message": "Đăng xuất thành công"})
         response.delete_cookie(
             key=REFRESH_COOKIE_NAME,
+            value=token,
+            max_age=REFRESH_COOKIE_MAX_AGE,
+            httponly=True,
+            secure=not settings.DEBUG,
+            samesite="Lax",
             path="/api/auth",
-            samesite="Lax" if settings.DEBUG else "None",
         )
         return response
 
