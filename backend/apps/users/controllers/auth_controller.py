@@ -11,7 +11,7 @@ from apps.users.serializers.user_serializer import UserSerializer
 from apps.users.services.auth_service import AuthService
 
 REFRESH_COOKIE_NAME = "refreshToken"
-REFRESH_COOKIE_MAX_AGE = int(os.environ["REFRESH_TOKEN_LIFETIME_DAYS"]) * 24 * 3600
+REFRESH_COOKIE_MAX_AGE = int(os.environ["REFRESH_TOKEN_LIFETIME"]) * 24 * 3600
 
 
 def _set_refresh_cookie(response: Response, token: str):
