@@ -1,23 +1,25 @@
 import axiosClient from "./axiosClient";
 import type {
-    LoginPayload,
-    LoginResponse,
-    RegisterPayload,
-    User,
-    UserOptionsResponse,
+  LoginPayload,
+  RegisterPayload,
+  User,
+  UserOptionsResponse,
 } from "../types/auth";
 
 export const authApi = {
-    register: (data: RegisterPayload) =>
-        axiosClient.post<{ message: string; user: User }>("/auth/register", data),
+  register: (data: RegisterPayload) =>
+    axiosClient.post<{ message: string; user: User }>("/auth/register", data),
 
-    login: (data: LoginPayload) =>
-        axiosClient.post<LoginResponse>("/auth/login", data),
+  login: (data: LoginPayload) =>
+    axiosClient.post<{ accessToken: string; user: User }>("/auth/login", data),
 
-    logout: (refreshToken: string) =>
-        axiosClient.post<{ message: string }>("/auth/logout", { refreshToken }),
+  refreshToken: () =>
+    axiosClient.post<{ accessToken: string }>("/auth/refresh_token", {}),
 
-    getMe: () => axiosClient.get<User>("/auth/me"),
+  logout: () =>
+    axiosClient.post<{ message: string }>("/auth/logout", {}),
 
-    getUserOptions: () => axiosClient.get<UserOptionsResponse>("/users/options"),
+  getMe: () => axiosClient.get<User>("/auth/me"),
+
+  getUserOptions: () => axiosClient.get<UserOptionsResponse>("/users/options"),
 };

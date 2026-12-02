@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { authApi } from "../api/authApi";
+import { tokenStore } from "../api/tokenStore";
 import type { User } from "../types/auth";
 
 interface AuthContextValue {
@@ -18,54 +19,95 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Gộp chung 1 request refresh khi F5 để tránh React StrictMode gọi 2 lần làm hỏng Refresh Token Rotation
+let initialRefreshPromise: Promise<string> | null = null;
+
+function getOrRefreshAccessToken(): Promise<string> {
+  const existing = tokenStore.get();
+  if (existing) {
+    return Promise.resolve(existing);
+  }
+  if (!initialRefreshPromise) {
+    initialRefreshPromise = authApi
+      .refreshToken()
+      .then((res) => {
+        tokenStore.set(res.data.accessToken);
+        return res.data.accessToken;
+      })
+      .finally(() => {
+        initialRefreshPromise = null;
+      });
+  }
+  return initialRefreshPromise;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem("user");
-    return saved ? (JSON.parse(saved) as User) : null;
-  });
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    let cancelled = false;
+
     const initAuth = async () => {
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
-        setLoading(false);
+      const hasSession = localStorage.getItem("hasSession");
+      if (!hasSession) {
+        if (!cancelled) setLoading(false);
         return;
       }
+
       try {
-        const res = await authApi.getMe();
-        setUser(res.data);
-        localStorage.setItem("user", JSON.stringify(res.data));
+        await getOrRefreshAccessToken();
+        const meRes = await authApi.getMe();
+        if (!cancelled) {
+          setUser(meRes.data);
+        }
       } catch {
-        localStorage.clear();
-        setUser(null);
+        tokenStore.clear();
+        localStorage.removeItem("hasSession");
+        if (!cancelled) {
+          setUser(null);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
-    initAuth();
+
+    void initAuth();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = async (username: string, password: string): Promise<User> => {
     const res = await authApi.login({ username, password });
-    const { accessToken, refreshToken, user: userData } = res.data;
-    localStorage.setItem("accessToken", accessToken);
-    localStorage.setItem("refreshToken", refreshToken);
-    localStorage.setItem("user", JSON.stringify(userData));
+    const { accessToken, user: userData } = res.data;
+
+    tokenStore.set(accessToken);
+    localStorage.setItem("hasSession", "1");
+
+    // Dọn dẹp các key cũ (nếu trước đây từng lưu ở localStorage)
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
+
     setUser(userData);
     return userData;
   };
 
   const logout = async (): Promise<void> => {
-    const refreshToken = localStorage.getItem("refreshToken");
     try {
-      if (refreshToken) {
-        await authApi.logout(refreshToken);
-      }
+      await authApi.logout();
     } catch {
-      // Bỏ qua lỗi nếu token đã hết hạn trước đó
+      // Vẫn dọn dẹp phiên ở client nếu token đã hết hạn
     } finally {
-      localStorage.clear();
+      initialRefreshPromise = null;
+      tokenStore.clear();
+      localStorage.removeItem("hasSession");
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
       setUser(null);
     }
   };

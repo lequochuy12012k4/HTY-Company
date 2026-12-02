@@ -47,7 +47,6 @@ export default function ProfilePage() {
 
       const res = await userApi.updateMe(payload);
       setUser(res.data);
-      localStorage.setItem("user", JSON.stringify(res.data));
       setPassword("");
       setProfileMsg("Đã cập nhật thông tin cá nhân.");
     } catch (err) {

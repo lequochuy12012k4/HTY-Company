@@ -1,10 +1,11 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
-import type { AuthTokensResponse } from "../types/auth";
+import { tokenStore } from "./tokenStore";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
 
 const axiosClient = axios.create({
   baseURL: API_URL,
+  withCredentials: true, // Bắt buộc để trình duyệt gửi/nhận HttpOnly Cookie
 });
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
@@ -17,7 +18,7 @@ interface QueueItem {
 }
 
 axiosClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = localStorage.getItem("accessToken");
+  const token = tokenStore.get();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -49,13 +50,6 @@ axiosClient.interceptors.response.use(
       !url.includes("/auth/refresh_token") &&
       !url.includes("/public/share/")
     ) {
-      const refreshToken = localStorage.getItem("refreshToken");
-      if (!refreshToken) {
-        localStorage.clear();
-        window.location.href = "/login";
-        return Promise.reject(error);
-      }
-
       if (isRefreshing) {
         return new Promise<string>((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -69,20 +63,22 @@ axiosClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const res = await axios.post<AuthTokensResponse>(`${API_URL}/auth/refresh_token`, {
-          refreshToken,
-        });
-        const { accessToken: newAccess, refreshToken: newRefresh } = res.data;
-
-        localStorage.setItem("accessToken", newAccess);
-        localStorage.setItem("refreshToken", newRefresh);
+        // Cookie refreshToken được trình duyệt tự đính kèm nhờ withCredentials: true
+        const res = await axios.post<{ accessToken: string }>(
+          `${API_URL}/auth/refresh_token`,
+          {},
+          { withCredentials: true }
+        );
+        const newAccess = res.data.accessToken;
+        tokenStore.set(newAccess);
 
         processQueue(null, newAccess);
         originalRequest.headers.Authorization = `Bearer ${newAccess}`;
         return axiosClient(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        localStorage.clear();
+        tokenStore.clear();
+        localStorage.removeItem("hasSession");
         window.location.href = "/login";
         return Promise.reject(refreshError);
       } finally {
