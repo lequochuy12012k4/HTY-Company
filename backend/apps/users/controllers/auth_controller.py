@@ -3,7 +3,7 @@ from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import permissions, serializers as drf_serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+import os
 from core.throttling import LoginRateThrottle, RegisterRateThrottle
 from core.utils import get_client_meta
 from apps.users.serializers.auth_serializer import LoginSerializer, RegisterSerializer
@@ -11,7 +11,7 @@ from apps.users.serializers.user_serializer import UserSerializer
 from apps.users.services.auth_service import AuthService
 
 REFRESH_COOKIE_NAME = "refreshToken"
-REFRESH_COOKIE_MAX_AGE = 7 * 24 * 3600
+REFRESH_COOKIE_MAX_AGE = int(os.environ["REFRESH_TOKEN_LIFETIME_DAYS"]) * 24 * 3600
 
 
 def _set_refresh_cookie(response: Response, token: str):
