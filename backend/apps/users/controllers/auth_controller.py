@@ -12,8 +12,8 @@ from apps.users.services.auth_service import AuthService
 from django.conf import settings
 
 
-REFRESH_COOKIE_NAME = os.getenv("REFRESH_COOKIE_NAME")
-REFRESH_COOKIE_MAX_AGE = int(os.getenv("REFRESH_COOKIE_MAX_AGE"))
+REFRESH_COOKIE_NAME = os.getenv("REFRESH_COOKIE_NAME", "refreshToken")
+REFRESH_COOKIE_MAX_AGE = int(os.getenv("REFRESH_COOKIE_MAX_AGE", 7 * 24 * 3600))  # 7 days
 
 class RegisterController(APIView):
     permission_classes = [permissions.AllowAny]
