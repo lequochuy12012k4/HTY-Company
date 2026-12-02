@@ -68,7 +68,7 @@ class Command(BaseCommand):
                     if event_type == "NOTIFY_DOCUMENT_SHARED":
                         perm = data.get("permission", "VIEWER")
                         title = "Bạn được chia sẻ tài liệu mới"
-                        message = f"{actor.full_name} đã chia sẻ tài liệu '{doc.title}' cho bạn với quyền {perm}."
+                        message = f"{actor.fullName} đã chia sẻ tài liệu '{doc.title}' cho bạn với quyền {perm}."
 
                         if data.get("target_user_id"):
                             recipient = User.objects.filter(id=data["target_user_id"], is_active=True).first()
@@ -91,7 +91,7 @@ class Command(BaseCommand):
                                 actor,
                                 Notification.Type.COMMENT_REPLY,
                                 "Có phản hồi bình luận mới",
-                                f"{actor.full_name} đã trả lời bình luận của bạn ở '{doc.title}': {preview}",
+                                f"{actor.fullName} đã trả lời bình luận của bạn ở '{doc.title}': {preview}",
                                 doc,
                             )
                         NotificationService.notify_user(
@@ -99,7 +99,7 @@ class Command(BaseCommand):
                             actor,
                             Notification.Type.COMMENT_ADDED,
                             "Tài liệu có bình luận mới",
-                            f"{actor.full_name} đã bình luận trên tài liệu '{doc.title}': {preview}",
+                            f"{actor.fullName} đã bình luận trên tài liệu '{doc.title}': {preview}",
                             doc,
                         )
 
@@ -112,7 +112,7 @@ class Command(BaseCommand):
                                     actor,
                                     Notification.Type.DOCUMENT_NEW,
                                     "Tài liệu mới trong phòng",
-                                    f"{actor.full_name} vừa tải lên tài liệu '{doc.title}'.",
+                                    f"{actor.fullName} vừa tải lên tài liệu '{doc.title}'.",
                                     doc,
                                 )
 

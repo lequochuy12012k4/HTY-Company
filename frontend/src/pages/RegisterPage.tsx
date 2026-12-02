@@ -11,7 +11,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<RegisterPayload>({
     username: "",
-    full_name: "",
+    fullName: "",
     email: "",
     department: "",
     division: "",
@@ -174,14 +174,14 @@ export default function RegisterPage() {
             </label>
             <input
               type="text"
-              name="full_name"
-              value={form.full_name}
+              name="fullName"
+              value={form.fullName}
               onChange={handleChange}
               placeholder="Họ và tên"
               className={inputClass}
               required
             />
-            {renderFieldError("full_name")}
+            {renderFieldError("fullName")}
           </div>
 
           <div>
