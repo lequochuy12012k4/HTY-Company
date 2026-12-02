@@ -1,19 +1,30 @@
-import os
-from rest_framework import status, permissions
+from django.conf import settings
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import permissions, serializers as drf_serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from drf_spectacular.utils import extend_schema, inline_serializer
-from rest_framework import serializers as drf_serializers
+
 from core.throttling import LoginRateThrottle, RegisterRateThrottle
 from core.utils import get_client_meta
-from apps.users.serializers.auth_serializer import RegisterSerializer, LoginSerializer
+from apps.users.serializers.auth_serializer import LoginSerializer, RegisterSerializer
 from apps.users.serializers.user_serializer import UserSerializer
 from apps.users.services.auth_service import AuthService
-from django.conf import settings
+
+REFRESH_COOKIE_NAME = "refreshToken"
+REFRESH_COOKIE_MAX_AGE = 7 * 24 * 3600
 
 
-REFRESH_COOKIE_NAME = os.getenv("REFRESH_COOKIE_NAME", "refreshToken")
-REFRESH_COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 days
+def _set_refresh_cookie(response: Response, token: str):
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=token,
+        max_age=REFRESH_COOKIE_MAX_AGE,
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        path="/api/auth",
+    )
+
 
 class RegisterController(APIView):
     permission_classes = [permissions.AllowAny]
@@ -29,16 +40,6 @@ class RegisterController(APIView):
             status=status.HTTP_201_CREATED,
         )
 
-def _set_refresh_cookie(response: Response, token: str):
-    response.set_cookie(
-        key=REFRESH_COOKIE_NAME,
-        value=token,
-        max_age=REFRESH_COOKIE_MAX_AGE,
-        httponly=True,
-        secure=not settings.DEBUG,
-        samesite="Lax",
-        path="/api/auth",
-    )
 
 class LoginController(APIView):
     permission_classes = [permissions.AllowAny]
@@ -53,11 +54,14 @@ class LoginController(APIView):
             password=serializer.validated_data["password"],
             meta=get_client_meta(request),
         )
-        # Không trả refreshToken trong JSON body nữa để JS không chạm tới được
-        response = Response({
+        payload = {
             "accessToken": result["accessToken"],
             "user": UserSerializer(result["user"]).data,
-        })
+        }
+        if settings.DEBUG:
+            payload["refreshToken"] = result["refreshToken"]
+
+        response = Response(payload)
         _set_refresh_cookie(response, result["refreshToken"])
         return response
 
@@ -69,11 +73,10 @@ class RefreshTokenController(APIView):
         tags=["Auth"],
         request=inline_serializer(
             name="RefreshTokenRequest",
-            fields={"refreshToken": drf_serializers.CharField(required=False, help_text="Refresh token (nếu không dùng HttpOnly Cookie)")},
+            fields={"refreshToken": drf_serializers.CharField(required=False)},
         ),
     )
     def post(self, request):
-        # Ưu tiên đọc từ HttpOnly Cookie (trình duyệt), fallback body (nếu test Swagger/Thunder)
         raw_refresh = request.COOKIES.get(REFRESH_COOKIE_NAME) or request.data.get("refreshToken")
         if not raw_refresh:
             return Response(
@@ -82,7 +85,11 @@ class RefreshTokenController(APIView):
             )
 
         tokens = AuthService.refresh_tokens(raw_refresh=raw_refresh)
-        response = Response({"accessToken": tokens["accessToken"]})
+        payload = {"accessToken": tokens["accessToken"]}
+        if settings.DEBUG:
+            payload["refreshToken"] = tokens["refreshToken"]
+
+        response = Response(payload)
         _set_refresh_cookie(response, tokens["refreshToken"])
         return response
 
@@ -90,7 +97,17 @@ class RefreshTokenController(APIView):
 class LogoutController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def post(self, request, token:str):
+    @extend_schema(
+        tags=["Auth"],
+        request=inline_serializer(
+            name="LogoutRequest",
+            fields={
+                "refreshToken": drf_serializers.CharField(required=False),
+                "all_devices": drf_serializers.BooleanField(default=False, required=False),
+            },
+        ),
+    )
+    def post(self, request):
         raw_refresh = request.COOKIES.get(REFRESH_COOKIE_NAME) or request.data.get("refreshToken")
         AuthService.logout(
             user=request.user,
@@ -102,12 +119,8 @@ class LogoutController(APIView):
         response = Response({"message": "Đăng xuất thành công"})
         response.delete_cookie(
             key=REFRESH_COOKIE_NAME,
-            value=token,
-            max_age=REFRESH_COOKIE_MAX_AGE,
-            httponly=True,
-            secure=not settings.DEBUG,
-            samesite="Lax",
             path="/api/auth",
+            samesite="Lax",
         )
         return response
 
@@ -115,7 +128,7 @@ class LogoutController(APIView):
 class MeController(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = []
-    
+
     @extend_schema(tags=["Auth"], responses={200: UserSerializer})
     def get(self, request):
         return Response(UserSerializer(request.user).data)

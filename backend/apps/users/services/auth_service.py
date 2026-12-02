@@ -1,8 +1,8 @@
 from django.contrib.auth import authenticate, get_user_model
 from django.db import transaction
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
-from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.audit.models import AuditLog
 from apps.audit.services.audit_service import AuditService
@@ -16,6 +16,8 @@ class CustomRefreshToken(RefreshToken):
     def for_user(cls, user):
         token = super().for_user(user)
         token["role"] = user.role
+        token["username"] = user.username
+        token["department"] = user.department
         return token
 
 
@@ -112,7 +114,7 @@ class AuthService:
         refresh_jti = None
         if not all_devices:
             if not raw_refresh:
-                raise ValidationError({"detail": "Thiếu refreshToken trong body."})
+                raise ValidationError({"detail": "Thiếu refreshToken."})
             try:
                 refresh = RefreshToken(raw_refresh)
             except TokenError:
@@ -143,6 +145,8 @@ class AuthService:
                     RedisTokenService.revoke_refresh_token(user.id, refresh_jti)
 
                 if access_token:
-                    RedisTokenService.blacklist_access_token(access_token["jti"], access_token["exp"])
+                    RedisTokenService.blacklist_access_token(
+                        access_token["jti"], access_token["exp"]
+                    )
 
             transaction.on_commit(_after_commit)
