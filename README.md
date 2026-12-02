@@ -238,13 +238,6 @@ Hệ thống hỗ trợ sẵn cấu hình triển khai lên hạ tầng Cloud mi
 
 ---
 
-## Ghi chú
-
-Folder `ALL IN ONE` được dùng để:
-- Làm slide thuyết trình
-- Làm file Word / PDF báo cáo
-- Bao gồm: các bảng dữ liệu, ERD, lược đồ quan hệ, phân tích mức độ chuẩn hóa và ràng buộc toàn vẹn.
-
 ## Cảm ơn
 
 Cảm ơn bạn đã ghé thăm dự án! Nếu bạn có bất kỳ câu hỏi hoặc góp ý nào, xin vui lòng liên hệ với tôi qua thông tin ở đầu trang.
