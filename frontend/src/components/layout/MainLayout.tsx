@@ -112,8 +112,15 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-gray-200 dark:border-gray-800 px-5">
-          <Link to="/" className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
-            HTY Company
+          <Link to="/" className="flex items-center gap-2.5">
+            <img
+              src="/icon.png"
+              alt="HTY Company"
+              className="h-8 w-8 rounded-md object-cover shrink-0"
+            />
+            <span className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
+              HTY Company
+            </span>
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}

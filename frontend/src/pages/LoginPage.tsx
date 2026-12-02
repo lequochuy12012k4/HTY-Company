@@ -70,9 +70,14 @@ export default function LoginPage() {
 
       <Link
         to="/"
-        className="mb-5 text-[32px] leading-tight font-bold text-gray-800 transition hover:text-blue-600 dark:text-gray-200 dark:hover:text-white"
+        className="mb-5 flex items-center gap-3 text-[32px] leading-tight font-bold text-gray-800 transition hover:text-blue-600 dark:text-gray-200 dark:hover:text-white"
       >
-        HTY Company
+        <img
+          src="/icon.png"
+          alt="HTY Company"
+          className="h-10 w-10 rounded-lg object-cover shrink-0"
+        />
+        <span>HTY Company</span>
       </Link>
 
       <div className="w-full max-w-[440px] rounded-lg border border-gray-200 bg-white px-8 py-7 shadow-xl dark:border-gray-800 dark:bg-[#1f2937] dark:shadow-2xl">

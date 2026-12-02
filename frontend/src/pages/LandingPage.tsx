@@ -9,8 +9,16 @@ export default function LandingPage() {
       {/* Header */}
       <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1f2937]">
         <div className="container mx-auto flex h-16 items-center justify-between px-6">
-          <Link to="/" className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-            HTY Company
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-gray-900 dark:text-white"
+          >
+            <img
+              src="/icon.png"
+              alt="HTY Company"
+              className="h-9 w-9 rounded-md object-cover shrink-0"
+            />
+            <span>HTY Company</span>
           </Link>
           <div className="flex items-center gap-4">
             <ThemeSwitcher />
