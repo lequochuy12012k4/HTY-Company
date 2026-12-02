@@ -16,8 +16,6 @@ class CustomRefreshToken(RefreshToken):
     def for_user(cls, user):
         token = super().for_user(user)
         token["role"] = user.role
-        token["username"] = user.username
-        token["department"] = user.department
         return token
 
 
