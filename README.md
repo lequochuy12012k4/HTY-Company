@@ -79,7 +79,7 @@
 
 ### 1. Xác thực & Bảo mật
 - Đăng ký (chọn Phòng trước rồi hiện Ban tương ứng), Đăng nhập, Đăng xuất, Refresh Token.
-- **JWT + Redis:** Access Token có `role`, `username`, `department`, `iss`; Refresh Token xoay vòng (Rotation) và lưu **mã băm SHA-256** trên Redis; hỗ trợ Blacklist Access Token khi đăng xuất.
+- **JWT + Redis:** Access Token có `role`, `iss`; Refresh Token xoay vòng (Rotation) và lưu **mã băm SHA-256** trên Redis; hỗ trợ Blacklist Access Token khi đăng xuất.
 - **Chống spam (Rate Limiting):** Giới hạn request theo UUID (khi đã đăng nhập) hoặc IP bằng key Redis (`ratelimit:*`).
 - **Mật khẩu & File an toàn:** Bắt buộc mật khẩu 8–16 ký tự (hoa, thường, số, ký hiệu, không trùng username); kiểm tra **Magic Bytes** thực tế khi upload (`.pdf`, `.docx`, `.xlsx`, `.txt`, `.md`, `.csv`); tải file qua API có xác thực token.
 
