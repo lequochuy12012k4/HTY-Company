@@ -20,11 +20,13 @@ export interface RegisterPayload {
   department: string;
   division: string;
   password: string;
+  turnstileToken?: string;
 }
 
 export interface LoginPayload {
   username: string;
   password: string;
+  turnstileToken?: string;
 }
 
 export interface AuthTokensResponse {

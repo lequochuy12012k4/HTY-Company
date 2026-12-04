@@ -13,7 +13,7 @@ interface AuthContextValue {
   user: User | null;
   setUser: (user: User | null) => void;
   loading: boolean;
-  login: (username: string, password: string) => Promise<User>;
+  login: (username: string, password: string, turnstileToken?: string) => Promise<User>;
   logout: () => Promise<void>;
 }
 
@@ -80,8 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = async (username: string, password: string): Promise<User> => {
-    const res = await authApi.login({ username, password });
+  const login = async (username: string, password: string, turnstileToken?: string): Promise<User> => {
+    const res = await authApi.login({ username, password, turnstileToken });
     const { accessToken, user: userData } = res.data;
 
     tokenStore.set(accessToken);

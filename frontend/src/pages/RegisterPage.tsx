@@ -1,11 +1,15 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AxiosError } from "axios";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { authApi } from "../api/authApi";
 import type { RegisterPayload } from "../types/auth";
 import type { FieldErrors } from "../types/common";
 import ThemeSwitcher from "../components/ThemeSwitcher";
+import TurnstileWidget from "../components/TurnstileWidget";
+
+const hasTurnstile = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY);
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -25,6 +29,9 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [cooldown, setCooldown] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  const turnstileRef = useRef<TurnstileInstance | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
 
   useEffect(() => {
     authApi
@@ -75,9 +82,17 @@ export default function RegisterPage() {
       return;
     }
 
+    if (hasTurnstile && !turnstileToken) {
+      setErrors({ general: "Vui lòng xác nhận bạn không phải là robot." });
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await authApi.register(form);
+      await authApi.register({
+        ...form,
+        turnstileToken: turnstileToken || undefined,
+      });
       navigate("/login", { state: { registered: true } });
     } catch (err) {
       const axiosErr = err as AxiosError<FieldErrors & { detail?: string; retry_after?: number }>;
@@ -97,6 +112,9 @@ export default function RegisterPage() {
           setErrors({ general: "Đăng ký thất bại, vui lòng thử lại." });
         }
       }
+      // Token Turnstile chỉ dùng 1 lần nên phải reset khi có lỗi
+      turnstileRef.current?.reset();
+      setTurnstileToken("");
     } finally {
       setSubmitting(false);
     }
@@ -146,7 +164,9 @@ export default function RegisterPage() {
         {cooldown > 0 ? (
           <div className="mb-4 flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            <span>Bạn đăng ký quá nhiều lần! Vui lòng thử lại sau <strong>{cooldown} giây</strong>.</span>
+            <span>
+              Bạn đăng ký quá nhiều lần! Vui lòng thử lại sau <strong>{cooldown} giây</strong>.
+            </span>
           </div>
         ) : (
           generalBanner && (
@@ -306,10 +326,16 @@ export default function RegisterPage() {
             {renderFieldError("confirm_password")}
           </div>
 
+          <TurnstileWidget
+            ref={turnstileRef}
+            onVerify={(token) => setTurnstileToken(token)}
+            onExpireOrError={() => setTurnstileToken("")}
+          />
+
           <div className="pt-2">
             <button
               type="submit"
-              disabled={submitting || cooldown > 0}
+              disabled={submitting || cooldown > 0 || (hasTurnstile && !turnstileToken)}
               className="rounded-[5px] bg-[#2563eb] px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {cooldown > 0
