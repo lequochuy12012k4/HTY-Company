@@ -1,4 +1,6 @@
-from rest_framework import viewsets, permissions
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import permissions, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -13,6 +15,7 @@ from apps.documents.services.author_service import AuthorService
 from apps.documents.services.document_service import DocumentService
 
 
+@extend_schema(tags=["Authors"])
 class AuthorController(viewsets.ModelViewSet):
     queryset = Author.objects.all()
     serializer_class = AuthorSerializer
@@ -38,6 +41,16 @@ class AuthorSearchController(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [SearchRateThrottle]
 
+    @extend_schema(
+        tags=["Search"],
+        parameters=[
+            OpenApiParameter("q", OpenApiTypes.STR, required=False),
+            OpenApiParameter("department", OpenApiTypes.STR, required=False),
+            OpenApiParameter("page", OpenApiTypes.INT, required=False),
+            OpenApiParameter("page_size", OpenApiTypes.INT, required=False),
+        ],
+        responses={200: AuthorSerializer(many=True)},
+    )
     def get(self, request):
         q = request.query_params.get("q", "").strip()
         department = request.query_params.get("department")
@@ -60,6 +73,15 @@ class GlobalSearchController(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [SearchRateThrottle]
 
+    @extend_schema(
+        tags=["Search"],
+        parameters=[
+            OpenApiParameter("q", OpenApiTypes.STR, required=False),
+            OpenApiParameter("page", OpenApiTypes.INT, required=False),
+            OpenApiParameter("page_size", OpenApiTypes.INT, required=False),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
     def get(self, request):
         q = request.query_params.get("q", "").strip()
         page, page_size = get_page_params(request)

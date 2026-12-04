@@ -3,6 +3,7 @@ from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import permissions, serializers as drf_serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.types import OpenApiTypes
 from core.turnstile import verify_turnstile_token
 from core.throttling import LoginRateThrottle, RegisterRateThrottle
 from core.utils import get_client_meta
@@ -53,7 +54,7 @@ class LoginController(APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [LoginRateThrottle]
 
-    @extend_schema(tags=["Auth"], request=LoginSerializer)
+    @extend_schema(tags=["Auth"], request=LoginSerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request):
         meta = get_client_meta(request)
         turnstile_token = request.data.get("turnstileToken", "")
@@ -90,6 +91,7 @@ class RefreshTokenController(APIView):
             name="RefreshTokenRequest",
             fields={"refreshToken": drf_serializers.CharField(required=False)},
         ),
+        responses={200: OpenApiTypes.OBJECT},
     )
     def post(self, request):
         raw_refresh = request.COOKIES.get(REFRESH_COOKIE_NAME) or request.data.get("refreshToken")
@@ -121,6 +123,7 @@ class LogoutController(APIView):
                 "all_devices": drf_serializers.BooleanField(default=False, required=False),
             },
         ),
+        responses={200: OpenApiTypes.OBJECT},
     )
     def post(self, request):
         raw_refresh = request.COOKIES.get(REFRESH_COOKIE_NAME) or request.data.get("refreshToken")

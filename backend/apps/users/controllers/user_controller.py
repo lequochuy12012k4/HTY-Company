@@ -22,6 +22,8 @@ from apps.users.services.user_service import UserService
 @extend_schema(tags=["Users"])
 class UserController(viewsets.ModelViewSet):
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return User.objects.none()
         return UserService.get_filtered_users(self.request.user, self.request.query_params)
 
     def get_serializer_class(self):

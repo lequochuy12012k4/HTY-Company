@@ -36,30 +36,31 @@ class DocumentSerializer(serializers.ModelSerializer):
     def validate_file(self, value):
         return validate_document_file(value)
 
-    def get_category_detail(self, obj):
+    def get_category_detail(self, obj) -> dict | None:
         if not obj.category:
             return None
         return {"id": str(obj.category.id), "name": obj.category.name, "slug": obj.category.slug}
 
-    def get_tags_detail(self, obj):
+    def get_tags_detail(self, obj) -> list[dict]:
         return [{"id": str(t.id), "name": t.name, "slug": t.slug} for t in obj.tags.all()]
 
-    def get_file_name(self, obj):
+    def get_file_name(self, obj) -> str:
         return os.path.basename(obj.file.name) if obj.file else ""
 
-    def get_download_url(self, obj):
+    def get_download_url(self, obj) -> str:
         request = self.context.get("request")
         path = f"/api/documents/{obj.id}/download"
         return request.build_absolute_uri(path) if request else path
 
-    def get_is_favorited(self, obj):
+    def get_is_favorited(self, obj) -> bool:
         if hasattr(obj, "is_favorited_annotated"):
             return obj.is_favorited_annotated
         request = self.context.get("request")
         if request and request.user.is_authenticated:
             return Favorite.objects.filter(user=request.user, document=obj).exists()
         return False
-    def get_my_permission(self, obj):
+    
+    def get_my_permission(self, obj) -> str | None:
         request = self.context.get("request")
         if not (request and request.user.is_authenticated):
             return None

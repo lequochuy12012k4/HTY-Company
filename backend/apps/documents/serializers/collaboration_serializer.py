@@ -71,7 +71,7 @@ class DocumentCommentSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "document", "user", "created_at", "updated_at")
 
-    def get_replies(self, obj):
+    def get_replies(self, obj) -> list[dict]:
         if obj.parent_id is not None:
             return []
         qs = obj.replies.select_related("user").all()
@@ -91,10 +91,10 @@ class PublicShareLinkSerializer(serializers.ModelSerializer):
             "is_active", "created_by", "created_by_username", "created_at",
         )
 
-    def get_has_password(self, obj):
+    def get_has_password(self, obj) -> bool:
         return bool(obj.password_hash)
 
-    def get_share_url(self, obj):
+    def get_share_url(self, obj) -> str:
         request = self.context.get("request")
         path = f"/api/public/share/{obj.token}"
         return request.build_absolute_uri(path) if request else path

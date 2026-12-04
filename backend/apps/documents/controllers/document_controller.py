@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from core.pagination import StandardResultsPagination, build_pagination_meta
 from core.throttling import SearchRateThrottle, UploadRateThrottle
 from core.utils import get_client_meta, get_page_params
-from apps.documents.models import Favorite
+from apps.documents.models import Favorite,Document
 from apps.documents.permissions.document_permissions import CanModifyDocument
 from apps.documents.serializers.document_serializer import DocumentSerializer
 from apps.documents.services.document_service import DocumentService
@@ -36,6 +36,8 @@ class DocumentController(viewsets.ModelViewSet):
         return super().get_throttles()
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Document.objects.none()
         return DocumentService.get_queryset_for_user(self.request.user)
 
     def perform_create(self, serializer):
