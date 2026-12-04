@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Hỗ trợ Phông Sáng tự động cho các card, bảng, input và modal bên trong MainLayout */
+html:not(.dark) main .bg-\[\#1f2937\] {
+  background-color: #ffffff;
+}
+
+html:not(.dark) main .bg-\[\#374151\] {
+  background-color: #f9fafb;
+  color: #111827;
+}
+
+html:not(.dark) main .bg-\[\#111827\]\/60,
+html:not(.dark) main .bg-\[\#111827\] {
+  background-color: #f3f4f6;
+}
+
+html:not(.dark) main .bg-gray-800\/70 {
+  background-color: #f9fafb;
+}
+
+html:not(.dark) main .bg-gray-800 {
+  background-color: #e5e7eb;
+}
+
+html:not(.dark) main .bg-gray-700:not(.text-white) {
+  background-color: #e5e7eb;
+}
+
+html:not(.dark) main .hover\:bg-gray-800\/40:hover,
+html:not(.dark) main .hover\:bg-gray-800:hover {
+  background-color: #f3f4f6;
+}
+
+html:not(.dark) main .border-gray-800,
+html:not(.dark) main .border-gray-700,
+html:not(.dark) main .border-gray-600 {
+  border-color: #e5e7eb;
+}
+
+html:not(.dark) main .divide-gray-800 > :not(:last-child) {
+  border-color: #e5e7eb;
+}
+
+html:not(.dark) main .text-white:not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-amber-"]):not([class*="bg-gray-7"]):not([class*="bg-gray-8"]):not([class*="bg-\[\#"]) {
+  color: #111827;
+}
+
+html:not(.dark) main .text-gray-100,
+html:not(.dark) main .text-gray-200 {
+  color: #1f2937;
+}
+
+html:not(.dark) main .text-gray-300 {
+  color: #374151;
+}
+
+html:not(.dark) main .text-gray-400 {
+  color: #6b7280;
+}
