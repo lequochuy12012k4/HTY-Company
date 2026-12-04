@@ -1,1 +1,0 @@
-print(len("django-insecure-change-this-in-production-hty-company"))
