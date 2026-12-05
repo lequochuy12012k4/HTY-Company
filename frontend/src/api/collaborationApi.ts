@@ -31,17 +31,12 @@ export const collaborationApi = {
     axiosClient.get<PaginatedResponse<DocumentComment>>(`/documents/${docId}/comments`, {
       params: { page, page_size: 20 },
     }),
-<<<<<<< HEAD
   createComment: (docId: string, content: string, parent: string | null = null, idempotencyKey?: string) =>
   axiosClient.post<DocumentComment>(
     `/documents/${docId}/comments`,
     { content, parent },
     { headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {} }
   ),
-=======
-  createComment: (docId: string, content: string, parent: string | null = null) =>
-    axiosClient.post<DocumentComment>(`/documents/${docId}/comments`, { content, parent }),
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
   deleteComment: (docId: string, commentId: string) =>
     axiosClient.delete(`/documents/${docId}/comments/${commentId}`),
 
@@ -49,7 +44,6 @@ export const collaborationApi = {
   getPublicLinks: (docId: string) =>
     axiosClient.get<PublicShareLink[]>(`/documents/${docId}/public-links`),
   createPublicLink: (
-<<<<<<< HEAD
   docId: string,
   data: { expires_at: string; password?: string; max_downloads?: number | null },
   idempotencyKey?: string
@@ -59,11 +53,6 @@ export const collaborationApi = {
     data,
     { headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {} }
   ),
-=======
-    docId: string,
-    data: { expires_at: string; password?: string; max_downloads?: number | null }
-  ) => axiosClient.post<PublicShareLink>(`/documents/${docId}/public-links`, data),
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
   togglePublicLink: (docId: string, linkId: string, is_active: boolean) =>
     axiosClient.patch<PublicShareLink>(`/documents/${docId}/public-links/${linkId}`, { is_active }),
   deletePublicLink: (docId: string, linkId: string) =>

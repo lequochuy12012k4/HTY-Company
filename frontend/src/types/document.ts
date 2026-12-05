@@ -70,10 +70,7 @@ export interface DocumentItem {
   created_at: string;
   updated_at: string;
   highlight?: DocumentHighlight;
-<<<<<<< HEAD
   version: number;
-=======
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 }
 
 export interface SavedSearch {
