@@ -22,5 +22,5 @@ class RedisJWTScheme(OpenApiAuthenticationExtension):
             "type": "http",
             "scheme": "bearer",
             "bearerFormat": "JWT",
-            "description": "Dán Access Token lấy từ API /api/v1auth/login",
+            "description": "Dán Access Token lấy từ API /api/v1/auth/login",
         }
