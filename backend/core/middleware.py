@@ -14,7 +14,36 @@ class RequestIDLogFilter(logging.Filter):
         record.request_id = get_request_id()
         return True
 
+class HeadRequestMiddleware:
+    """
+    Xóa body bytes cho request HEAD và response 204/304 để tuân thủ tuyệt đối
+    chuẩn RFC 9110, triệt tiêu hoàn toàn cảnh báo của Gunicorn.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
 
+    def __call__(self, request):
+        response = self.get_response(request)
+
+        # Với request HEAD: giữ nguyên Content-Length nhưng xóa sạch body bytes
+        if request.method == "HEAD":
+            if "Content-Length" not in response and hasattr(response, "content") and response.content:
+                response["Content-Length"] = str(len(response.content))
+
+            if getattr(response, "streaming", False):
+                response.streaming_content = []
+            else:
+                response.content = b""
+
+        # Với status 204 No Content hoặc 304 Not Modified
+        elif response.status_code in (204, 304):
+            if getattr(response, "streaming", False):
+                response.streaming_content = []
+            else:
+                response.content = b""
+
+        return response
+    
 class RequestIDMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
