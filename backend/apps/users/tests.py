@@ -116,7 +116,7 @@ class UserAuthAndRBACTests(APITestCase):
         raw_refresh_1 = login_res.cookies["refreshToken"].value
 
         # Kiểm tra Redis lưu bản hash SHA-256 chứ không lưu raw token
-        redis_keys = list(self.fake_redis.scan_iter("hty_company:auth:refresh:*"))
+        redis_keys = list(self.fake_redis.scan_iter(f"{RedisTokenService.REFRESH_PREFIX}:*"))
         self.assertEqual(len(redis_keys), 1)
         stored_val = self.fake_redis.get(redis_keys[0])
         self.assertNotEqual(stored_val, raw_refresh_1)
