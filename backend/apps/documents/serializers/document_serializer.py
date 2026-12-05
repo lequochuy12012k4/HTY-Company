@@ -28,15 +28,9 @@ class DocumentSerializer(serializers.ModelSerializer):
             "file_type", "file_size", "author", "author_detail",
             "category", "category_detail", "tags", "tags_detail",
             "uploaded_by", "uploaded_by_username", "uploaded_by_department",
-<<<<<<< HEAD
             "is_favorited", "created_at", "updated_at","visibility", "visibility_display", "my_permission","version"
         )
         read_only_fields = ("id", "file_type", "file_size", "uploaded_by", "created_at", "updated_at","version")
-=======
-            "is_favorited", "created_at", "updated_at","visibility", "visibility_display", "my_permission"
-        )
-        read_only_fields = ("id", "file_type", "file_size", "uploaded_by", "created_at", "updated_at")
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         extra_kwargs = {"file": {"write_only": True}}
 
     def validate_file(self, value):
@@ -73,12 +67,9 @@ class DocumentSerializer(serializers.ModelSerializer):
         user = request.user
         if is_document_owner_or_manager(user, obj):
             return "OWNER"
-<<<<<<< HEAD
         if hasattr(obj, "has_editor_share_annotated"):
             return "EDITOR" if obj.has_editor_share_annotated else "VIEWER"
 
-=======
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         q = Q(shared_with_user=user)
         if user.department:
             q |= Q(shared_with_department=user.department)

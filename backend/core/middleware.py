@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import contextvars
 import logging
 import uuid
@@ -32,8 +31,6 @@ class RequestIDMiddleware:
             _request_id_ctx.reset(token)
 
 
-=======
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 class ContentSecurityPolicyMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -43,10 +40,6 @@ class ContentSecurityPolicyMiddleware:
 
         if "Content-Security-Policy" not in response:
             if request.path in ("/api/docs", "/api/redoc"):
-<<<<<<< HEAD
-=======
-                # Swagger UI / ReDoc của drf-spectacular dùng CDN jsdelivr + inline init script
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
                 response["Content-Security-Policy"] = (
                     "default-src 'self'; "
                     "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
@@ -56,10 +49,6 @@ class ContentSecurityPolicyMiddleware:
                     "frame-ancestors 'none';"
                 )
             else:
-<<<<<<< HEAD
-=======
-                # Toàn bộ JSON API & File Download khóa chặt tối đa
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
                 response["Content-Security-Policy"] = (
                     "default-src 'none'; "
                     "frame-ancestors 'none'; "

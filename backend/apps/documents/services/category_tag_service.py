@@ -1,24 +1,14 @@
 from django.db import transaction
-<<<<<<< HEAD
 from core.cache import CacheService
 from apps.audit.models import AuditLog
 from apps.audit.services.audit_service import AuditService
 from apps.documents.models import Category, Document, Tag
-=======
-from apps.audit.models import AuditLog
-from apps.audit.services.audit_service import AuditService
-from apps.documents.models import Category, Tag, Document
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 from .kafka_producer import publish_metadata_reindex_event
 
 
 class CategoryService:
     @staticmethod
     def build_tree():
-<<<<<<< HEAD
-=======
-        """Dựng cây danh mục phân cấp chỉ với 1 lần query SQL"""
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         categories = list(Category.objects.all())
         nodes = {
             str(c.id): {
@@ -42,10 +32,6 @@ class CategoryService:
 
     @staticmethod
     def get_descendant_ids(category_id: str) -> list[str]:
-<<<<<<< HEAD
-=======
-        """Lấy toàn bộ ID của danh mục cha và mọi danh mục con/cháu bên dưới"""
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         categories = list(Category.objects.values_list("id", "parent_id"))
         children_map = {}
         for cid, pid in categories:
@@ -76,10 +62,7 @@ class CategoryService:
             details={"name": cat.name},
             meta=meta,
         )
-<<<<<<< HEAD
         transaction.on_commit(lambda: CacheService.delete("categories_tree"))
-=======
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         return cat
 
     @staticmethod
@@ -95,18 +78,12 @@ class CategoryService:
             details={"name": cat.name},
             meta=meta,
         )
-<<<<<<< HEAD
 
         def _after_commit():
             CacheService.delete("categories_tree")
             publish_metadata_reindex_event("CATEGORY_UPDATED", affected_doc_ids)
 
         transaction.on_commit(_after_commit)
-=======
-        transaction.on_commit(
-            lambda: publish_metadata_reindex_event("CATEGORY_UPDATED", affected_doc_ids)
-        )
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         return cat
 
     @staticmethod
@@ -127,18 +104,12 @@ class CategoryService:
             details={"name": cat_name},
             meta=meta,
         )
-<<<<<<< HEAD
 
         def _after_commit():
             CacheService.delete("categories_tree")
             publish_metadata_reindex_event("CATEGORY_DELETED", affected_doc_ids)
 
         transaction.on_commit(_after_commit)
-=======
-        transaction.on_commit(
-            lambda: publish_metadata_reindex_event("CATEGORY_DELETED", affected_doc_ids)
-        )
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 
 
 class TagService:

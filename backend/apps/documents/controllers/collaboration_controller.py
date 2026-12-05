@@ -7,10 +7,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-<<<<<<< HEAD
 from core.idempotency import idempotent_post
-=======
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 from core.pagination import StandardResultsPagination
 from core.throttling import PublicShareRateThrottle
 from core.utils import get_client_meta
@@ -70,11 +67,7 @@ class DocumentShareDetailController(APIView):
         DocumentShareService.update_share(serializer, request.user, meta=get_client_meta(request))
         return Response(DocumentShareSerializer(share).data)
 
-<<<<<<< HEAD
     @extend_schema(tags=["Collaboration"], responses={200: OpenApiTypes.OBJECT})
-=======
-    @extend_schema(tags=["Collaboration"], responses={200: dict})
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     def delete(self, request, doc_id, share_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
@@ -103,10 +96,7 @@ class DocumentCommentListCreateController(APIView):
         return paginator.get_paginated_response(DocumentCommentSerializer(page_qs, many=True).data)
 
     @extend_schema(tags=["Collaboration"], request=DocumentCommentSerializer, responses={201: DocumentCommentSerializer})
-<<<<<<< HEAD
     @idempotent_post(ttl=300)
-=======
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     def post(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         serializer = DocumentCommentSerializer(data=request.data)
@@ -129,11 +119,7 @@ class DocumentCommentDetailController(APIView):
         serializer.save()
         return Response(serializer.data)
 
-<<<<<<< HEAD
     @extend_schema(tags=["Collaboration"], responses={200: OpenApiTypes.OBJECT})
-=======
-    @extend_schema(tags=["Collaboration"], responses={200: dict})
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     def delete(self, request, doc_id, comment_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         comment = get_object_or_404(DocumentComment, id=comment_id, document=doc)
@@ -155,10 +141,7 @@ class PublicShareManageController(APIView):
         return Response(PublicShareLinkSerializer(links, many=True, context={"request": request}).data)
 
     @extend_schema(tags=["Public Share"], request=PublicShareCreateSerializer, responses={201: PublicShareLinkSerializer})
-<<<<<<< HEAD
     @idempotent_post(ttl=300)
-=======
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     def post(self, request, doc_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         if not is_document_owner_or_manager(request.user, doc):
@@ -198,11 +181,7 @@ class PublicShareRevokeController(APIView):
         )
         return Response(PublicShareLinkSerializer(updated, context={"request": request}).data)
 
-<<<<<<< HEAD
     @extend_schema(tags=["Public Share"], responses={200: OpenApiTypes.OBJECT})
-=======
-    @extend_schema(tags=["Public Share"], responses={200: dict})
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     def delete(self, request, doc_id, link_id):
         doc = _get_accessible_doc_or_404(request.user, doc_id)
         link = get_object_or_404(PublicShareLink, id=link_id, document=doc)
@@ -217,11 +196,7 @@ class PublicShareAccessController(APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [PublicShareRateThrottle]
 
-<<<<<<< HEAD
     @extend_schema(tags=["Public Share"], responses={200: OpenApiTypes.OBJECT})
-=======
-    @extend_schema(tags=["Public Share"], responses={200: dict})
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     def get(self, request, token):
         return Response(PublicShareService.get_public_metadata(token))
 

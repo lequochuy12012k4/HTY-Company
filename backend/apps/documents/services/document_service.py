@@ -10,17 +10,12 @@ from apps.users.models import User
 from .category_tag_service import CategoryService
 from .es_service import search_documents_es
 from .kafka_producer import publish_document_event
-<<<<<<< HEAD
 from core.idempotency import ConflictError
-=======
-
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 
 class DocumentService:
     @staticmethod
     def get_queryset_for_user(user):
         fav_subquery = Favorite.objects.filter(user=user, document=OuterRef("pk"))
-<<<<<<< HEAD
 
         editor_q = Q(document=OuterRef("pk"), permission=DocumentShare.Permission.EDITOR)
         if user.department:
@@ -36,12 +31,6 @@ class DocumentService:
                 is_favorited_annotated=Exists(fav_subquery),
                 has_editor_share_annotated=Exists(editor_subquery),
             )
-=======
-        qs = (
-            Document.objects.select_related("author", "uploaded_by", "category")
-            .prefetch_related("tags", "shares")
-            .annotate(is_favorited_annotated=Exists(fav_subquery))
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         )
 
         if user.role == User.Role.ADMIN:
@@ -101,7 +90,6 @@ class DocumentService:
 
     @staticmethod
     @transaction.atomic
-<<<<<<< HEAD
     def update_document(serializer, user, expected_version=None, meta=None):
         locked_doc = Document.objects.select_for_update().get(id=serializer.instance.id)
         if expected_version is not None and locked_doc.version != expected_version:
@@ -110,20 +98,12 @@ class DocumentService:
             )
 
         doc = serializer.save(version=locked_doc.version + 1)
-=======
-    def update_document(serializer, user, meta=None):
-        doc = serializer.save()
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         AuditService.log(
             action=AuditLog.Action.UPDATE,
             resource_type="Document",
             resource_id=doc.id,
             actor=user,
-<<<<<<< HEAD
             details={"title": doc.title, "visibility": doc.visibility, "version": doc.version},
-=======
-            details={"title": doc.title, "visibility": doc.visibility},
->>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
             meta=meta,
         )
         transaction.on_commit(lambda: publish_document_event("DOCUMENT_UPDATED", doc.id))
