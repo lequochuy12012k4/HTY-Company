@@ -23,7 +23,7 @@ export default function UploadDocumentModal({ open, onClose, onSuccess, authors,
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [idemKey, setIdemKey] = useState(() => crypto.randomUUID())
+  const [idemKey] = useState(() => crypto.randomUUID())
 
   if (!open) return null;
 
