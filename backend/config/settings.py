@@ -165,7 +165,7 @@ ELASTICSEARCH_URL = os.getenv("ELASTICSEARCH_URL")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "users.middleware.jwt_auth.RedisJWTAuthentication",
+        "apps.users.middleware.jwt_auth.RedisJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
