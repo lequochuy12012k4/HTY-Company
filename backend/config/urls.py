@@ -9,7 +9,16 @@ from drf_spectacular.views import (
 
 from core.health import health_live, health_ready
 
+def root_view(request):
+    return JsonResponse({
+        "name": "HTY Company API",
+        "version": "v1",
+        "status": "running",
+        "docs": "/api/v1/docs",
+    })
+
 urlpatterns = [
+    path("", root_view, name="api-root"),
     path("api/v1/health", health_live),
     path("api/v1/health/ready", health_ready),
     path("admin/", admin.site.urls),
