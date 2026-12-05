@@ -6,7 +6,11 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+<<<<<<< HEAD
 from core.idempotency import idempotent_post
+=======
+
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 from core.pagination import StandardResultsPagination, build_pagination_meta
 from core.throttling import SearchRateThrottle, UploadRateThrottle
 from core.utils import get_client_meta, get_page_params
@@ -45,6 +49,7 @@ class DocumentController(viewsets.ModelViewSet):
             serializer, self.request.user, meta=get_client_meta(self.request)
         )
 
+<<<<<<< HEAD
     @idempotent_post(ttl=600)
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
@@ -61,6 +66,11 @@ class DocumentController(viewsets.ModelViewSet):
             self.request.user,
             expected_version=expected_version,
             meta=get_client_meta(self.request),
+=======
+    def perform_update(self, serializer):
+        DocumentService.update_document(
+            serializer, self.request.user, meta=get_client_meta(self.request)
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
         )
 
     def perform_destroy(self, instance):

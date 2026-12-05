@@ -1,10 +1,16 @@
+<<<<<<< HEAD
 from drf_spectacular.types import OpenApiTypes
+=======
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+<<<<<<< HEAD
 from core.cache import CacheService
+=======
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 from core.utils import get_client_meta
 from apps.users.models import User
 from apps.users.permissions.role_permissions import (
@@ -75,6 +81,7 @@ class UserController(viewsets.ModelViewSet):
         UserService.update_user(serializer, actor=request.user, meta=get_client_meta(request))
         return Response(UserSerializer(request.user).data)
 
+<<<<<<< HEAD
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     @action(detail=False, methods=["get"])
     def options(self, request):
@@ -91,3 +98,17 @@ class UserController(viewsets.ModelViewSet):
         }
         CacheService.set("users_options", data, ttl=600)
         return Response(data)
+=======
+    @extend_schema(responses={200: dict})
+    @action(detail=False, methods=["get"])
+    def options(self, request):
+        dept_map = DepartmentService.get_department_divisions_map()
+        depts = list(dept_map.keys())
+        divs = [d for sub in dept_map.values() for d in sub]
+        return Response({
+            "departments": depts,
+            "divisions": divs,
+            "department_divisions": dept_map,
+            "roles": [{"value": choice[0], "label": choice[1]} for choice in User.Role.choices],
+        })
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9

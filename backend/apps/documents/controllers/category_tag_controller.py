@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from django.db.models import Count
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -6,6 +7,12 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db.models import Count
 from core.cache import CacheService
+=======
+from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 from core.utils import get_client_meta
 from apps.documents.models import Category, Tag
 from apps.documents.permissions.document_permissions import CanManageAuthor
@@ -14,9 +21,14 @@ from apps.documents.serializers.tag_serializer import TagSerializer
 from apps.documents.services.category_tag_service import CategoryService, TagService
 
 
+<<<<<<< HEAD
 @extend_schema(tags=["Categories & Tags"])
 class CategoryController(viewsets.ModelViewSet):
     queryset = Category.objects.select_related("parent").annotate(doc_count=Count("documents")).all()
+=======
+class CategoryController(viewsets.ModelViewSet):
+    queryset = Category.objects.select_related("parent").all()
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     serializer_class = CategorySerializer
     permission_classes = [CanManageAuthor]
 
@@ -29,6 +41,7 @@ class CategoryController(viewsets.ModelViewSet):
     def perform_destroy(self, instance):
         CategoryService.delete_category(instance, self.request.user, meta=get_client_meta(self.request))
 
+<<<<<<< HEAD
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     @action(detail=False, methods=["get"])
     def tree(self, request):
@@ -44,6 +57,16 @@ class CategoryController(viewsets.ModelViewSet):
 @extend_schema(tags=["Categories & Tags"])
 class TagController(viewsets.ModelViewSet):
     queryset = Tag.objects.annotate(doc_count=Count("documents")).all()
+=======
+    @action(detail=False, methods=["get"])
+    def tree(self, request):
+        """Trả về cây danh mục lồng nhau (Nested Categories)"""
+        return Response(CategoryService.build_tree())
+
+
+class TagController(viewsets.ModelViewSet):
+    queryset = Tag.objects.all()
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     serializer_class = TagSerializer
     permission_classes = [CanManageAuthor]
 

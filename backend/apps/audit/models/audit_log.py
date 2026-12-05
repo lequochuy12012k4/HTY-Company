@@ -37,9 +37,12 @@ class AuditLog(models.Model):
     class Meta:
         db_table = "audit_logs"
         ordering = ["-created_at"]
+<<<<<<< HEAD
         indexes = [
             models.Index(fields=["actor_username", "-created_at"], name="idx_audit_actor_created"),
         ]
+=======
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 
     def __str__(self):
         return f"[{self.action}] {self.actor_username} -> {self.resource_type} ({self.resource_id})"

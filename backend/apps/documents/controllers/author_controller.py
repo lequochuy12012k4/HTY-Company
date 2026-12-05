@@ -3,7 +3,11 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
+<<<<<<< HEAD
 from django.db.models import Count
+=======
+
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
 from core.pagination import build_pagination_meta
 from core.throttling import SearchRateThrottle
 from core.utils import get_client_meta, get_page_params
@@ -17,7 +21,11 @@ from apps.documents.services.document_service import DocumentService
 
 @extend_schema(tags=["Authors"])
 class AuthorController(viewsets.ModelViewSet):
+<<<<<<< HEAD
     queryset = Author.objects.annotate(doc_count=Count("documents")).all()
+=======
+    queryset = Author.objects.all()
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     serializer_class = AuthorSerializer
     permission_classes = [CanManageAuthor]
 

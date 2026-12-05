@@ -116,13 +116,17 @@ export default function DocumentDetailPage() {
       const fd = new FormData();
       fd.append("title", editTitle);
       fd.append("description", editDesc);
+<<<<<<< HEAD
       fd.append("version", String(doc.version));
+=======
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
       if (isOwner) {
         fd.append("visibility", editVisibility);
       }
       const res = await documentApi.update(doc.id, fd);
       setDoc(res.data);
       setNotice("Đã cập nhật tài liệu.");
+<<<<<<< HEAD
     } catch (err) {
   const axiosErr = err as AxiosError<{ detail?: string }>;
   if (axiosErr.response?.status === 409) {
@@ -130,6 +134,9 @@ export default function DocumentDetailPage() {
     void loadAll();
   }
 }finally {
+=======
+    } finally {
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
       setSavingEdit(false);
     }
   };
@@ -189,7 +196,10 @@ export default function DocumentDetailPage() {
       max_downloads: linkMaxDl ? Number(linkMaxDl) : null,
     });
     const res = await collaborationApi.getPublicLinks(doc.id);
+<<<<<<< HEAD
     crypto.randomUUID()
+=======
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     setPublicLinks(res.data);
     setLinkPassword("");
     setLinkMaxDl("");
@@ -201,7 +211,10 @@ export default function DocumentDetailPage() {
     if (!commentText.trim()) return;
     await collaborationApi.createComment(doc.id, commentText, replyTo?.id || null);
     const res = await collaborationApi.getComments(doc.id);
+<<<<<<< HEAD
     crypto.randomUUID()
+=======
+>>>>>>> 99a77c74e4478105641fba12c0493fff686637f9
     setComments(res.data.results);
     setCommentText("");
     setReplyTo(null);
