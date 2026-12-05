@@ -5,8 +5,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { authApi } from "../api/v1authApi";
-import { tokenStore } from "../api/v1tokenStore";
+import { authApi } from "../api/authApi";
+import { tokenStore } from "../api/tokenStore";
 import type { User } from "../types/auth";
 
 interface AuthContextValue {

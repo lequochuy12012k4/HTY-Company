@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { notificationApi } from "../../api/v1notificationApi";
+import { notificationApi } from "../../api/notificationApi";
 import type { NotificationItem } from "../../types/notification";
 import ThemeSwitcher from "../ThemeSwitcher";
 
