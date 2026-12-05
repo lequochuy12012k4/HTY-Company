@@ -96,7 +96,7 @@ class PublicShareLinkSerializer(serializers.ModelSerializer):
 
     def get_share_url(self, obj) -> str:
         request = self.context.get("request")
-        path = f"/api/v1public/share/{obj.token}"
+        path = f"/api/v1/public/share/{obj.token}"
         return request.build_absolute_uri(path) if request else path
 
 

@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      "/api/v1": {
+      "/api/v1/": {
         target: "http://localhost:8000",
         changeOrigin: true,
       },

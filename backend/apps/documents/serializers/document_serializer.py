@@ -49,7 +49,7 @@ class DocumentSerializer(serializers.ModelSerializer):
 
     def get_download_url(self, obj) -> str:
         request = self.context.get("request")
-        path = f"/api/v1documents/{obj.id}/download"
+        path = f"/api/v1/documents/{obj.id}/download"
         return request.build_absolute_uri(path) if request else path
 
     def get_is_favorited(self, obj) -> bool:
