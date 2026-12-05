@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import tempfile
 from confluent_kafka import Producer
 from django.conf import settings
 
@@ -8,10 +9,12 @@ logger = logging.getLogger(__name__)
 DOCUMENT_TOPIC = "document_events"
 AUTHOR_TOPIC = "author_events"
 _producer = None
+_ca_written = False
 
 
 def get_kafka_common_config() -> dict:
-    """Tự động trả về config Local (PLAINTEXT) hoặc Aiven Cloud (SASL_SSL)"""
+    """Tự động trả về config Local (PLAINTEXT) hoặc Aiven Cloud (SASL_SSL) trên cả Windows & Linux"""
+    global _ca_written
     conf = {"bootstrap.servers": settings.KAFKA_BOOTSTRAP_SERVERS}
 
     username = os.getenv("KAFKA_SASL_USERNAME", "").strip()
@@ -25,12 +28,25 @@ def get_kafka_common_config() -> dict:
             "sasl.username": username,
             "sasl.password": password,
         })
-        if ca_pem:
-            ca_path = "/tmp/aiven_kafka_ca.pem"
-            if not os.path.exists(ca_path):
+
+        normalized_pem = ca_pem.replace("\\n", "\n").replace("\r\n", "\n").strip()
+        local_ca = os.path.join(str(settings.BASE_DIR), "ca.pem")
+
+        if "BEGIN CERTIFICATE" in normalized_pem and "END CERTIFICATE" in normalized_pem:
+            ca_path = os.path.join(tempfile.gettempdir(), "aiven_kafka_ca.pem")
+            if not _ca_written or not os.path.exists(ca_path):
                 with open(ca_path, "w", encoding="utf-8") as f:
-                    f.write(ca_pem.replace("\\n", "\n"))
+                    f.write(normalized_pem + "\n")
+                _ca_written = True
             conf["ssl.ca.location"] = ca_path
+        elif ca_pem and os.path.exists(
+            ca_pem if os.path.isabs(ca_pem) else os.path.join(str(settings.BASE_DIR), ca_pem)
+        ):
+            conf["ssl.ca.location"] = (
+                ca_pem if os.path.isabs(ca_pem) else os.path.join(str(settings.BASE_DIR), ca_pem)
+            )
+        elif os.path.exists(local_ca):
+            conf["ssl.ca.location"] = local_ca
 
     return conf
 

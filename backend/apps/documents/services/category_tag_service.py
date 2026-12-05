@@ -1,14 +1,14 @@
 from django.db import transaction
+from core.cache import CacheService
 from apps.audit.models import AuditLog
 from apps.audit.services.audit_service import AuditService
-from apps.documents.models import Category, Tag, Document
+from apps.documents.models import Category, Document, Tag
 from .kafka_producer import publish_metadata_reindex_event
 
 
 class CategoryService:
     @staticmethod
     def build_tree():
-        """Dựng cây danh mục phân cấp chỉ với 1 lần query SQL"""
         categories = list(Category.objects.all())
         nodes = {
             str(c.id): {
@@ -32,7 +32,6 @@ class CategoryService:
 
     @staticmethod
     def get_descendant_ids(category_id: str) -> list[str]:
-        """Lấy toàn bộ ID của danh mục cha và mọi danh mục con/cháu bên dưới"""
         categories = list(Category.objects.values_list("id", "parent_id"))
         children_map = {}
         for cid, pid in categories:
@@ -63,6 +62,7 @@ class CategoryService:
             details={"name": cat.name},
             meta=meta,
         )
+        transaction.on_commit(lambda: CacheService.delete("categories_tree"))
         return cat
 
     @staticmethod
@@ -78,9 +78,12 @@ class CategoryService:
             details={"name": cat.name},
             meta=meta,
         )
-        transaction.on_commit(
-            lambda: publish_metadata_reindex_event("CATEGORY_UPDATED", affected_doc_ids)
-        )
+
+        def _after_commit():
+            CacheService.delete("categories_tree")
+            publish_metadata_reindex_event("CATEGORY_UPDATED", affected_doc_ids)
+
+        transaction.on_commit(_after_commit)
         return cat
 
     @staticmethod
@@ -101,9 +104,12 @@ class CategoryService:
             details={"name": cat_name},
             meta=meta,
         )
-        transaction.on_commit(
-            lambda: publish_metadata_reindex_event("CATEGORY_DELETED", affected_doc_ids)
-        )
+
+        def _after_commit():
+            CacheService.delete("categories_tree")
+            publish_metadata_reindex_event("CATEGORY_DELETED", affected_doc_ids)
+
+        transaction.on_commit(_after_commit)
 
 
 class TagService:

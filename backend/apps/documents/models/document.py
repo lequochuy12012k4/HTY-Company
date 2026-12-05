@@ -33,6 +33,7 @@ class Document(models.Model):
     file = models.FileField(upload_to=safe_document_upload_path)
     file_type = models.CharField(max_length=20, blank=True, default="")
     file_size = models.BigIntegerField(default=0)
+    version = models.PositiveIntegerField(default=1)
     visibility = models.CharField(
         max_length=20,
         choices=Visibility.choices,
@@ -64,12 +65,16 @@ class Document(models.Model):
         on_delete=models.CASCADE,
         related_name="uploaded_documents",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True,db_index=True)
+    updated_at = models.DateTimeField(auto_now=True,db_index=True)
 
     class Meta:
         db_table = "documents"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["-created_at"], name="idx_doc_created_desc"),
+            models.Index(fields=["visibility", "-created_at"], name="idx_doc_vis_created"),
+        ]
 
     def save(self, *args, **kwargs):
         if self.file:

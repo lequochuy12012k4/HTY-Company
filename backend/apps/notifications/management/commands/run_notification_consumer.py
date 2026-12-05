@@ -5,6 +5,7 @@ from django.db import close_old_connections
 from confluent_kafka import Consumer, KafkaError
 from confluent_kafka.admin import AdminClient, NewTopic
 
+from core.throttling import redis_client
 from apps.documents.models import Document
 from apps.documents.services.kafka_producer import get_kafka_common_config
 from apps.notifications.models import Notification
@@ -54,9 +55,17 @@ class Command(BaseCommand):
                     continue
 
                 close_old_connections()
+                dedup_key = None
 
                 try:
                     data = json.loads(msg.value().decode("utf-8"))
+                    event_id = data.get("event_id")
+                    if event_id:
+                        dedup_key = f"hty_company:kafka_done:{event_id}"
+                        if not redis_client.set(dedup_key, "1", nx=True, ex=86400):
+                            consumer.commit(message=msg, asynchronous=False)
+                            continue
+
                     event_type = data.get("event_type")
                     actor = User.objects.filter(id=data.get("actor_id")).first()
                     doc = Document.objects.filter(id=data.get("document_id")).first()
@@ -118,6 +127,8 @@ class Command(BaseCommand):
 
                     consumer.commit(message=msg, asynchronous=False)
                 except Exception as e:
+                    if dedup_key:
+                        redis_client.delete(dedup_key)
                     self.stderr.write(f"Notification consumer error: {e}")
 
         except KeyboardInterrupt:

@@ -1,8 +1,10 @@
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from core.cache import CacheService
 from core.utils import get_client_meta
 from apps.users.models import User
 from apps.users.permissions.role_permissions import (
@@ -73,15 +75,19 @@ class UserController(viewsets.ModelViewSet):
         UserService.update_user(serializer, actor=request.user, meta=get_client_meta(request))
         return Response(UserSerializer(request.user).data)
 
-    @extend_schema(responses={200: dict})
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     @action(detail=False, methods=["get"])
     def options(self, request):
+        cached = CacheService.get("users_options")
+        if cached is not None:
+            return Response(cached)
+
         dept_map = DepartmentService.get_department_divisions_map()
-        depts = list(dept_map.keys())
-        divs = [d for sub in dept_map.values() for d in sub]
-        return Response({
-            "departments": depts,
-            "divisions": divs,
+        data = {
+            "departments": list(dept_map.keys()),
+            "divisions": [d for sub in dept_map.values() for d in sub],
             "department_divisions": dept_map,
             "roles": [{"value": choice[0], "label": choice[1]} for choice in User.Role.choices],
-        })
+        }
+        CacheService.set("users_options", data, ttl=600)
+        return Response(data)

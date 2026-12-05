@@ -23,6 +23,7 @@ export default function UploadDocumentModal({ open, onClose, onSuccess, authors,
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [idemKey, setIdemKey] = useState(() => crypto.randomUUID())
 
   if (!open) return null;
 
@@ -48,7 +49,7 @@ export default function UploadDocumentModal({ open, onClose, onSuccess, authors,
       selectedTags.forEach((tid) => fd.append("tags", tid));
       fd.append("file", file);
 
-      await documentApi.create(fd);
+      await documentApi.create(fd,idemKey);
       onSuccess();
       onClose();
     } catch (err) {

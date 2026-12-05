@@ -7,13 +7,11 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
-
-def health_check(request):
-    return JsonResponse({"status": "ok"})
-
+from core.health import health_live, health_ready
 
 urlpatterns = [
-    path("api/health", health_check),
+    path("api/health", health_live),
+    path("api/health/ready", health_ready),
     path("admin/", admin.site.urls),
 
     # Swagger / OpenAPI 3

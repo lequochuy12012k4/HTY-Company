@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from core.idempotency import idempotent_post
 from core.pagination import StandardResultsPagination, build_pagination_meta
 from core.throttling import SearchRateThrottle, UploadRateThrottle
 from core.utils import get_client_meta, get_page_params
@@ -45,9 +45,22 @@ class DocumentController(viewsets.ModelViewSet):
             serializer, self.request.user, meta=get_client_meta(self.request)
         )
 
+    @idempotent_post(ttl=600)
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
     def perform_update(self, serializer):
+        raw_ver = self.request.data.get("version")
+        try:
+            expected_version = int(raw_ver) if raw_ver not in (None, "") else None
+        except (TypeError, ValueError):
+            expected_version = None
+
         DocumentService.update_document(
-            serializer, self.request.user, meta=get_client_meta(self.request)
+            serializer,
+            self.request.user,
+            expected_version=expected_version,
+            meta=get_client_meta(self.request),
         )
 
     def perform_destroy(self, instance):

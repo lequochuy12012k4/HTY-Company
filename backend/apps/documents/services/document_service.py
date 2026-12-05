@@ -10,16 +10,27 @@ from apps.users.models import User
 from .category_tag_service import CategoryService
 from .es_service import search_documents_es
 from .kafka_producer import publish_document_event
-
+from core.idempotency import ConflictError
 
 class DocumentService:
     @staticmethod
     def get_queryset_for_user(user):
         fav_subquery = Favorite.objects.filter(user=user, document=OuterRef("pk"))
+
+        editor_q = Q(document=OuterRef("pk"), permission=DocumentShare.Permission.EDITOR)
+        if user.department:
+            editor_q &= Q(shared_with_user=user) | Q(shared_with_department=user.department)
+        else:
+            editor_q &= Q(shared_with_user=user)
+        editor_subquery = DocumentShare.objects.filter(editor_q)
+
         qs = (
             Document.objects.select_related("author", "uploaded_by", "category")
             .prefetch_related("tags", "shares")
-            .annotate(is_favorited_annotated=Exists(fav_subquery))
+            .annotate(
+                is_favorited_annotated=Exists(fav_subquery),
+                has_editor_share_annotated=Exists(editor_subquery),
+            )
         )
 
         if user.role == User.Role.ADMIN:
@@ -79,14 +90,20 @@ class DocumentService:
 
     @staticmethod
     @transaction.atomic
-    def update_document(serializer, user, meta=None):
-        doc = serializer.save()
+    def update_document(serializer, user, expected_version=None, meta=None):
+        locked_doc = Document.objects.select_for_update().get(id=serializer.instance.id)
+        if expected_version is not None and locked_doc.version != expected_version:
+            raise ConflictError(
+                "Tài liệu vừa được người khác cập nhật. Vui lòng tải lại trang trước khi lưu!"
+            )
+
+        doc = serializer.save(version=locked_doc.version + 1)
         AuditService.log(
             action=AuditLog.Action.UPDATE,
             resource_type="Document",
             resource_id=doc.id,
             actor=user,
-            details={"title": doc.title, "visibility": doc.visibility},
+            details={"title": doc.title, "visibility": doc.visibility, "version": doc.version},
             meta=meta,
         )
         transaction.on_commit(lambda: publish_document_event("DOCUMENT_UPDATED", doc.id))

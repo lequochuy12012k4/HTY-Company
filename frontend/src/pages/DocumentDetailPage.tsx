@@ -116,13 +116,20 @@ export default function DocumentDetailPage() {
       const fd = new FormData();
       fd.append("title", editTitle);
       fd.append("description", editDesc);
+      fd.append("version", String(doc.version));
       if (isOwner) {
         fd.append("visibility", editVisibility);
       }
       const res = await documentApi.update(doc.id, fd);
       setDoc(res.data);
       setNotice("Đã cập nhật tài liệu.");
-    } finally {
+    } catch (err) {
+  const axiosErr = err as AxiosError<{ detail?: string }>;
+  if (axiosErr.response?.status === 409) {
+    alert(axiosErr.response.data?.detail || "Tài liệu vừa có người khác cập nhật, trang sẽ tải lại.");
+    void loadAll();
+  }
+}finally {
       setSavingEdit(false);
     }
   };
@@ -182,6 +189,7 @@ export default function DocumentDetailPage() {
       max_downloads: linkMaxDl ? Number(linkMaxDl) : null,
     });
     const res = await collaborationApi.getPublicLinks(doc.id);
+    crypto.randomUUID()
     setPublicLinks(res.data);
     setLinkPassword("");
     setLinkMaxDl("");
@@ -193,6 +201,7 @@ export default function DocumentDetailPage() {
     if (!commentText.trim()) return;
     await collaborationApi.createComment(doc.id, commentText, replyTo?.id || null);
     const res = await collaborationApi.getComments(doc.id);
+    crypto.randomUUID()
     setComments(res.data.results);
     setCommentText("");
     setReplyTo(null);

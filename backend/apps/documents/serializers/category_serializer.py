@@ -4,12 +4,17 @@ from apps.documents.models import Category
 
 class CategorySerializer(serializers.ModelSerializer):
     parent_name = serializers.CharField(source="parent.name", read_only=True)
-    document_count = serializers.IntegerField(source="documents.count", read_only=True)
+    document_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
         fields = ("id", "name", "slug", "parent", "parent_name", "description", "document_count", "created_at")
         read_only_fields = ("id", "slug", "created_at")
+
+    def get_document_count(self, obj) -> int:
+        if hasattr(obj, "doc_count"):
+            return obj.doc_count
+        return obj.documents.count()
 
     def validate_parent(self, value):
         if self.instance and value:

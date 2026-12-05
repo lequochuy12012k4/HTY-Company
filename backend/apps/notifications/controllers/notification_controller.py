@@ -5,6 +5,7 @@ from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.cache import CacheService
 from core.pagination import StandardResultsPagination
 from apps.notifications.models import Notification
 from apps.notifications.serializers.notification_serializer import (
@@ -40,29 +41,37 @@ class NotificationUnreadCountController(APIView):
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = []
 
-    @extend_schema(tags=["Notifications"], responses={200: dict})
+    @extend_schema(tags=["Notifications"], responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
+        cache_key = f"unread:{request.user.id}"
+        cached = CacheService.get(cache_key)
+        if cached is not None:
+            return Response({"unread_count": cached})
+
         count = Notification.objects.filter(recipient=request.user, is_read=False).count()
+        CacheService.set(cache_key, count, ttl=300)
         return Response({"unread_count": count})
 
 
 class NotificationMarkReadController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(tags=["Notifications"], request=None, responses={200: dict})
+    @extend_schema(tags=["Notifications"], request=None, responses={200: OpenApiTypes.OBJECT})
     def post(self, request, pk):
         notif = get_object_or_404(Notification, id=pk, recipient=request.user)
         notif.is_read = True
         notif.save(update_fields=["is_read"])
+        CacheService.delete(f"unread:{request.user.id}")
         return Response({"message": "Đã đánh dấu đã đọc."})
 
 
 class NotificationMarkAllReadController(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(tags=["Notifications"], request=None, responses={200: dict})
+    @extend_schema(tags=["Notifications"], request=None, responses={200: OpenApiTypes.OBJECT})
     def post(self, request):
         updated = Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+        CacheService.delete(f"unread:{request.user.id}")
         return Response({"message": f"Đã đánh dấu đã đọc {updated} thông báo."})
 
 

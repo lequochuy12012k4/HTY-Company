@@ -2,6 +2,8 @@ import logging
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import send_mail
+
+from core.cache import CacheService
 from apps.documents.models import Document
 from apps.notifications.models import Notification, NotificationPreference
 
@@ -51,6 +53,7 @@ class NotificationService:
                 message=message,
                 document=doc,
             )
+            CacheService.delete(f"unread:{recipient.id}")
 
         email_enabled = (
             (ntype == Notification.Type.DOCUMENT_SHARED and pref.email_shared)

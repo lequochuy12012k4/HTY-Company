@@ -32,10 +32,13 @@ export const documentApi = {
   search: (params: DocumentSearchParams) =>
     axiosClient.get<PaginatedResponse<DocumentItem>>("/documents/search", { params }),
 
-  create: (formData: FormData) =>
-    axiosClient.post<DocumentItem>("/documents", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    }),
+  create: (formData: FormData, idempotencyKey?: string) =>
+  axiosClient.post<DocumentItem>("/documents", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+    },
+  }),
 
   update: (id: string, formData: FormData) =>
     axiosClient.patch<DocumentItem>(`/documents/${id}`, formData, {

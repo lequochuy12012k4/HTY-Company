@@ -17,15 +17,15 @@ class User(AbstractUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     fullName = models.CharField("Full Name", max_length=150)
     email = models.EmailField("Email", unique=True)
-    department = models.CharField("Department", max_length=100, blank=True, default="")
+    department = models.CharField("Department", max_length=100, blank=True, default="",db_index=True)
     division = models.CharField("Division", max_length=100, blank=True, default="")
     role = models.CharField(
-        "Role",
+        "Vai trò",
         max_length=20,
         choices=Role.choices,
         default=Role.STAFF,
+        db_index=True,
     )
-
     objects = CustomUserManager()
 
     REQUIRED_FIELDS = ["email", "fullName"]
@@ -33,6 +33,9 @@ class User(AbstractUser):
     class Meta:
         db_table = "users"
         ordering = ["-date_joined"]
+        indexes = [
+            models.Index(fields=["role", "department"], name="idx_user_role_dept"),
+        ]
 
     def __str__(self):
         return f"{self.fullName} ({self.username}) - {self.get_role_display()}"
