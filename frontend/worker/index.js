@@ -2,8 +2,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Chuyển tiếp mọi request /api/v1//* sang Backend trên Render
-    if (url.pathname === "/api/v1/" || url.pathname.startsWith("/api/v1//")) {
+    // Chuyển tiếp mọi request /api/v1/* sang Backend trên Render
+    if (url.pathname === "/api/v1/" || url.pathname.startsWith("/api/v1/")) {
       const targetUrl = new URL(url.pathname + url.search, env.BACKEND_ORIGIN);
 
       const headers = new Headers(request.headers);

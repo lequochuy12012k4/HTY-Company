@@ -24,7 +24,7 @@ def _set_refresh_cookie(response: Response, token: str):
         httponly=True,
         secure=not settings.DEBUG,
         samesite="Lax",
-        path="/api/v1//auth",
+        path="/api/v1/auth",
     )
 
 
@@ -137,7 +137,7 @@ class LogoutController(APIView):
         response = Response({"message": "Đăng xuất thành công"})
         response.delete_cookie(
             key=REFRESH_COOKIE_NAME,
-            path="/api/v1//auth",
+            path="/api/v1/auth",
             samesite="Lax",
         )
         return response

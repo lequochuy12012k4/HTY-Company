@@ -73,7 +73,7 @@ class UserAuthAndRBACTests(APITestCase):
 
         # 2. Chọn Ban không thuộc Phòng -> bị chặn 400
         mismatch_res = self.client.post(
-            "/api/v1//auth/register",
+            "/api/v1/auth/register",
             {
                 "username": "nguyenvana",
                 "fullName": "Nguyễn Văn A",
@@ -88,7 +88,7 @@ class UserAuthAndRBACTests(APITestCase):
 
         # 3. Đăng ký hợp lệ (kể cả cố tình truyền role=ADMIN vẫn bị ép về STAFF)
         ok_res = self.client.post(
-            "/api/v1//auth/register",
+            "/api/v1/auth/register",
             {
                 "username": "nguyenvana",
                 "fullName": "Nguyễn Văn A",
@@ -106,7 +106,7 @@ class UserAuthAndRBACTests(APITestCase):
     def test_login_cookie_redis_hash_rotation_and_logout_blacklist(self):
         with self.captureOnCommitCallbacks(execute=True):
             login_res = self.client.post(
-                "/api/v1//auth/login",
+                "/api/v1/auth/login",
                 {"username": "staff_it", "password": "Staff@2026"},
                 format="json",
             )
