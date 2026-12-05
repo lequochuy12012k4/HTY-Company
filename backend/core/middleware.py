@@ -39,7 +39,7 @@ class ContentSecurityPolicyMiddleware:
         response = self.get_response(request)
 
         if "Content-Security-Policy" not in response:
-            if request.path in ("/api/docs", "/api/redoc"):
+            if request.path in ("/api/v1docs", "/api/v1redoc"):
                 response["Content-Security-Policy"] = (
                     "default-src 'self'; "
                     "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "

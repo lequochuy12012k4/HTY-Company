@@ -48,7 +48,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
         # 1. Giả mạo đuôi .pdf từ nội dung file .exe -> bị chặn 400
         fake_pdf = SimpleUploadedFile("virus.pdf", b"MZ\x90\x00fake-exe", content_type="application/pdf")
         bad_res = self.client.post(
-            "/api/documents",
+            "/api/v1documents",
             {"title": "File giả", "file": fake_pdf},
             format="multipart",
         )
@@ -59,7 +59,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
         idem_headers = {"HTTP_IDEMPOTENCY_KEY": "idem-upload-001"}
         with self.captureOnCommitCallbacks(execute=True):
             res1 = self.client.post(
-                "/api/documents",
+                "/api/v1documents",
                 {"title": "Báo cáo 2026", "file": self._pdf_file(), "visibility": "PRIVATE"},
                 format="multipart",
                 **idem_headers,
@@ -69,7 +69,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
         mock_notif.assert_called_once()
 
         res2 = self.client.post(
-            "/api/documents",
+            "/api/v1documents",
             {"title": "Báo cáo 2026", "file": self._pdf_file(), "visibility": "PRIVATE"},
             format="multipart",
             **idem_headers,
@@ -83,7 +83,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
     def test_sharing_by_email_permissions_and_optimistic_locking(self, _mock_n, _mock_d):
         self.client.force_authenticate(user=self.user_a)
         doc_res = self.client.post(
-            "/api/documents",
+            "/api/v1documents",
             {"title": "Tài liệu mật", "file": self._pdf_file(), "visibility": "PRIVATE"},
             format="multipart",
         )
@@ -91,12 +91,12 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
 
         # User B chưa được share -> 404
         self.client.force_authenticate(user=self.user_b)
-        self.assertEqual(self.client.get(f"/api/documents/{doc_id}").status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.get(f"/api/v1documents/{doc_id}").status_code, status.HTTP_404_NOT_FOUND)
 
         # User A chia sẻ qua Email với quyền VIEWER
         self.client.force_authenticate(user=self.user_a)
         share_res = self.client.post(
-            f"/api/documents/{doc_id}/shares",
+            f"/api/v1documents/{doc_id}/shares",
             {"shared_with_email": "b@hty.vn", "permission": "VIEWER"},
             format="json",
         )
@@ -104,20 +104,20 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
 
         # User B xem & tải được, nhưng không sửa được (403)
         self.client.force_authenticate(user=self.user_b)
-        dl_res = self.client.get(f"/api/documents/{doc_id}/download")
+        dl_res = self.client.get(f"/api/v1documents/{doc_id}/download")
         self.assertEqual(dl_res.status_code, status.HTTP_200_OK)
         b"".join(dl_res.streaming_content)
         dl_res.close()
 
         self.assertEqual(
-            self.client.patch(f"/api/documents/{doc_id}", {"title": "Hack"}, format="json").status_code,
+            self.client.patch(f"/api/v1documents/{doc_id}", {"title": "Hack"}, format="json").status_code,
             status.HTTP_403_FORBIDDEN,
         )
 
         # User A nâng lên EDITOR (update_or_create cùng email không bị trùng)
         self.client.force_authenticate(user=self.user_a)
         up_share = self.client.post(
-            f"/api/documents/{doc_id}/shares",
+            f"/api/v1documents/{doc_id}/shares",
             {"shared_with_email": "b@hty.vn", "permission": "EDITOR"},
             format="json",
         )
@@ -126,7 +126,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
         # User B sửa với version=1 -> 200 (version tăng lên 2)
         self.client.force_authenticate(user=self.user_b)
         edit_b = self.client.patch(
-            f"/api/documents/{doc_id}",
+            f"/api/v1documents/{doc_id}",
             {"title": "User B sửa", "version": 1},
             format="json",
         )
@@ -136,7 +136,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
         # User A vẫn giữ version=1 cũ bấm lưu -> bị chặn 409 Conflict!
         self.client.force_authenticate(user=self.user_a)
         conflict_a = self.client.patch(
-            f"/api/documents/{doc_id}",
+            f"/api/v1documents/{doc_id}",
             {"title": "User A đè", "version": 1},
             format="json",
         )
@@ -145,7 +145,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
     def test_public_share_link_password_and_max_downloads(self):
         self.client.force_authenticate(user=self.user_a)
         doc_res = self.client.post(
-            "/api/documents",
+            "/api/v1documents",
             {"title": "Hợp đồng", "file": self._pdf_file(), "visibility": "PRIVATE"},
             format="multipart",
         )
@@ -153,7 +153,7 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
 
         expires = (timezone.now() + timedelta(days=1)).isoformat()
         link_res = self.client.post(
-            f"/api/documents/{doc_id}/public-links",
+            f"/api/v1documents/{doc_id}/public-links",
             {"expires_at": expires, "password": "Share@123", "max_downloads": 1},
             format="json",
         )
@@ -162,15 +162,15 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
 
         # Khách không đăng nhập: sai mật khẩu -> 401
         self.client.force_authenticate(user=None)
-        wrong_pw = self.client.post(f"/api/public/share/{token}", {"password": "wrong"}, format="json")
+        wrong_pw = self.client.post(f"/api/v1public/share/{token}", {"password": "wrong"}, format="json")
         self.assertEqual(wrong_pw.status_code, status.HTTP_401_UNAUTHORIZED)
 
         # Đúng mật khẩu -> 200 tải về
-        ok_dl = self.client.post(f"/api/public/share/{token}", {"password": "Share@123"}, format="json")
+        ok_dl = self.client.post(f"/api/v1public/share/{token}", {"password": "Share@123"}, format="json")
         self.assertEqual(ok_dl.status_code, status.HTTP_200_OK)
         b"".join(ok_dl.streaming_content)
         ok_dl.close()
 
         # Vượt quá max_downloads=1 -> 403
-        over_limit = self.client.post(f"/api/public/share/{token}", {"password": "Share@123"}, format="json")
+        over_limit = self.client.post(f"/api/v1public/share/{token}", {"password": "Share@123"}, format="json")
         self.assertEqual(over_limit.status_code, status.HTTP_403_FORBIDDEN)

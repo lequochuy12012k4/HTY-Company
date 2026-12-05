@@ -57,7 +57,7 @@ class UserAuthAndRBACTests(APITestCase):
     def test_register_validation_and_forced_staff_role(self):
         # 1. Mật khẩu trùng username hoặc thiếu ký hiệu -> bị chặn 400
         bad_res = self.client.post(
-            "/api/auth/register",
+            "/api/v1auth/register",
             {
                 "username": "nguyenvana",
                 "fullName": "Nguyễn Văn A",
@@ -73,7 +73,7 @@ class UserAuthAndRBACTests(APITestCase):
 
         # 2. Chọn Ban không thuộc Phòng -> bị chặn 400
         mismatch_res = self.client.post(
-            "/api/auth/register",
+            "/api/v1auth/register",
             {
                 "username": "nguyenvana",
                 "fullName": "Nguyễn Văn A",
@@ -88,7 +88,7 @@ class UserAuthAndRBACTests(APITestCase):
 
         # 3. Đăng ký hợp lệ (kể cả cố tình truyền role=ADMIN vẫn bị ép về STAFF)
         ok_res = self.client.post(
-            "/api/auth/register",
+            "/api/v1auth/register",
             {
                 "username": "nguyenvana",
                 "fullName": "Nguyễn Văn A",
@@ -106,7 +106,7 @@ class UserAuthAndRBACTests(APITestCase):
     def test_login_cookie_redis_hash_rotation_and_logout_blacklist(self):
         with self.captureOnCommitCallbacks(execute=True):
             login_res = self.client.post(
-                "/api/auth/login",
+                "/api/v1auth/login",
                 {"username": "staff_it", "password": "Staff@2026"},
                 format="json",
             )
@@ -124,24 +124,24 @@ class UserAuthAndRBACTests(APITestCase):
 
         # Refresh token rotation
         self.client.cookies["refreshToken"] = raw_refresh_1
-        ref_res = self.client.post("/api/auth/refresh_token", {}, format="json")
+        ref_res = self.client.post("/api/v1auth/refresh_token", {}, format="json")
         self.assertEqual(ref_res.status_code, status.HTTP_200_OK)
         access_2 = ref_res.data["accessToken"]
 
         # Dùng lại refresh_1 đã bị thu hồi -> phải báo 401
         self.client.cookies["refreshToken"] = raw_refresh_1
-        reuse_res = self.client.post("/api/auth/refresh_token", {}, format="json")
+        reuse_res = self.client.post("/api/v1auth/refresh_token", {}, format="json")
         self.assertEqual(reuse_res.status_code, status.HTTP_401_UNAUTHORIZED)
 
         # Logout với token mới -> access_2 bị đưa vào blacklist
         self.client.cookies["refreshToken"] = ref_res.cookies["refreshToken"].value
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access_2}")
         with self.captureOnCommitCallbacks(execute=True):
-            out_res = self.client.post("/api/auth/logout", {}, format="json")
+            out_res = self.client.post("/api/v1auth/logout", {}, format="json")
         self.assertEqual(out_res.status_code, status.HTTP_200_OK)
 
-        # Gọi /api/auth/me bằng access_2 đã logout -> 401
-        me_res = self.client.get("/api/auth/me")
+        # Gọi /api/v1auth/me bằng access_2 đã logout -> 401
+        me_res = self.client.get("/api/v1auth/me")
         self.assertEqual(me_res.status_code, status.HTTP_401_UNAUTHORIZED)
         # Token chưa logout trước đó vẫn check được nếu chưa hết hạn, access_1 chưa blacklist vẫn độc lập
         self.assertNotEqual(access_1, access_2)
@@ -149,14 +149,14 @@ class UserAuthAndRBACTests(APITestCase):
     def test_login_rate_limit_429(self):
         for _ in range(5):
             r = self.client.post(
-                "/api/auth/login",
+                "/api/v1auth/login",
                 {"username": "staff_it", "password": "Wrong@2026"},
                 format="json",
             )
             self.assertEqual(r.status_code, status.HTTP_401_UNAUTHORIZED)
 
         blocked = self.client.post(
-            "/api/auth/login",
+            "/api/v1auth/login",
             {"username": "staff_it", "password": "Wrong@2026"},
             format="json",
         )
@@ -166,11 +166,11 @@ class UserAuthAndRBACTests(APITestCase):
     def test_rbac_manager_and_staff_permissions(self):
         # STAFF không xem được danh sách user
         self.client.force_authenticate(user=self.staff_it)
-        self.assertEqual(self.client.get("/api/users").status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get("/api/v1users").status_code, status.HTTP_403_FORBIDDEN)
 
         # MANAGER chỉ thấy user thuộc phòng IT và chỉ sửa được STAFF phòng IT
         self.client.force_authenticate(user=self.manager_it)
-        list_res = self.client.get("/api/users")
+        list_res = self.client.get("/api/v1users")
         self.assertEqual(list_res.status_code, status.HTTP_200_OK)
         returned_usernames = {u["username"] for u in list_res.data["results"]}
         self.assertIn("staff_it", returned_usernames)
@@ -178,7 +178,7 @@ class UserAuthAndRBACTests(APITestCase):
 
         # MANAGER sửa STAFF cùng phòng (không đổi được role sang ADMIN)
         patch_staff = self.client.patch(
-            f"/api/users/{self.staff_it.id}",
+            f"/api/v1users/{self.staff_it.id}",
             {"fullName": "NV IT Mới", "role": "ADMIN"},
             format="json",
         )
@@ -189,11 +189,11 @@ class UserAuthAndRBACTests(APITestCase):
 
         # MANAGER thêm Ban trong phòng mình -> OK; thêm vào phòng khác -> 403
         own_div = self.client.post(
-            "/api/divisions", {"department": str(self.dept_it.id), "name": "DevOps"}, format="json"
+            "/api/v1divisions", {"department": str(self.dept_it.id), "name": "DevOps"}, format="json"
         )
         self.assertEqual(own_div.status_code, status.HTTP_201_CREATED)
 
         other_div = self.client.post(
-            "/api/divisions", {"department": str(self.dept_hr.id), "name": "Lậu"}, format="json"
+            "/api/v1divisions", {"department": str(self.dept_hr.id), "name": "Lậu"}, format="json"
         )
         self.assertEqual(other_div.status_code, status.HTTP_403_FORBIDDEN)
