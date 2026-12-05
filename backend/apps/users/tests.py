@@ -57,7 +57,7 @@ class UserAuthAndRBACTests(APITestCase):
     def test_register_validation_and_forced_staff_role(self):
         # 1. Mật khẩu trùng username hoặc thiếu ký hiệu -> bị chặn 400
         bad_res = self.client.post(
-            "/api/v1//auth/register",
+            "/api/v1/auth/register",
             {
                 "username": "nguyenvana",
                 "fullName": "Nguyễn Văn A",
@@ -124,7 +124,7 @@ class UserAuthAndRBACTests(APITestCase):
 
         # Refresh token rotation
         self.client.cookies["refreshToken"] = raw_refresh_1
-        ref_res = self.client.post("/api/v1//auth/refresh_token", {}, format="json")
+        ref_res = self.client.post("/api/v1/auth/refresh_token", {}, format="json")
         self.assertEqual(ref_res.status_code, status.HTTP_200_OK)
         access_2 = ref_res.data["accessToken"]
 

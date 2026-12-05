@@ -107,7 +107,8 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
         dl_res = self.client.get(f"/api/v1/documents/{doc_id}/download")
         self.assertEqual(dl_res.status_code, status.HTTP_200_OK)
         b"".join(dl_res.streaming_content)
-        dl_res.close()
+        if getattr(dl_res, "file_to_stream", None):
+            dl_res.file_to_stream.close()
 
         self.assertEqual(
             self.client.patch(f"/api/v1/documents/{doc_id}", {"title": "Hack"}, format="json").status_code,
@@ -169,7 +170,8 @@ class DocumentSecurityAndWorkflowTests(IsolatedMediaMixin, APITestCase):
         ok_dl = self.client.post(f"/api/v1/public/share/{token}", {"password": "Share@123"}, format="json")
         self.assertEqual(ok_dl.status_code, status.HTTP_200_OK)
         b"".join(ok_dl.streaming_content)
-        ok_dl.close()
+        if getattr(ok_dl, "file_to_stream", None):
+            ok_dl.file_to_stream.close()
 
         # Vượt quá max_downloads=1 -> 403
         over_limit = self.client.post(f"/api/v1/public/share/{token}", {"password": "Share@123"}, format="json")
