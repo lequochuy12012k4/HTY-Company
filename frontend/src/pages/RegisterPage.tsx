@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import type { AxiosError } from "axios";
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { AlertTriangle, Eye, EyeOff } from "lucide-react";
-import { authApi } from "../api/authApi";
+import { authApi } from "../api/v1authApi";
 import type { RegisterPayload } from "../types/auth";
 import type { FieldErrors } from "../types/common";
 import ThemeSwitcher from "../components/ThemeSwitcher";

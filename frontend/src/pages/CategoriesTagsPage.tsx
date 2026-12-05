@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { FolderTree, Plus, Tag as TagIcon, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { documentApi } from "../api/documentApi";
+import { documentApi } from "../api/v1documentApi";
 import type { Category, CategoryTreeNode, Tag } from "../types/document";
 
 export default function CategoriesTagsPage() {

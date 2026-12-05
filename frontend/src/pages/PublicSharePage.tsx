@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router";
 import type { AxiosError } from "axios";
 import { Download, FileText, Lock } from "lucide-react";
-import { collaborationApi } from "../api/collaborationApi";
+import { collaborationApi } from "../api/v1collaborationApi";
 import type { PublicShareMetadata } from "../types/collaboration";
 
 export default function PublicSharePage() {

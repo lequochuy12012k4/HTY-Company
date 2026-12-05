@@ -13,7 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { Download, FileText, HardDrive, Users, Wifi } from "lucide-react";
-import { adminApi } from "../api/adminApi";
+import { adminApi } from "../api/v1adminApi";
 import type { DashboardAnalyticsResponse } from "../types/admin";
 
 const PIE_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];

@@ -12,7 +12,7 @@
 ## Link Website & Liên hệ
 
 * **Website (Cloudflare Workers):** <a href="https://hty-company.quochuy120124.workers.dev" target="_blank">https://hty-company.quochuy120124.workers.dev</a>
-* **API Docs (Swagger UI):** `https://hty-company.quochuy120124.workers.dev/api/docs` *(hoặc `http://localhost:8000/api/docs` ở Local)*
+* **API Docs (Swagger UI):** `https://hty-company.quochuy120124.workers.dev/api/v1v1/docs` *(hoặc `http://localhost:8000/api/v1docs` ở Local)*
 
 > Do hệ thống Cloud miễn phí có thể tự ngủ khi không có người truy cập trong thời gian dài, nếu cần hỗ trợ mở lại nhanh hoặc demo trực tiếp, bạn có thể liên hệ tôi qua:
 
@@ -41,7 +41,7 @@
 
 **HTY Company** là ứng dụng web quản lý, chia sẻ và tìm kiếm tài liệu nội bộ cho doanh nghiệp, được tái cấu trúc hoàn toàn theo kiến trúc tách biệt **Frontend (SPA)** và **Backend (RESTful API chuẩn MVC + Event-Driven)**:
 
-- **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 (hỗ trợ giao diện Sáng / Tối / Theo thiết bị, proxy `/api/*` qua Cloudflare Workers).
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 (hỗ trợ giao diện Sáng / Tối / Theo thiết bị, proxy `/api/v1v1/*` qua Cloudflare Workers).
 - **Backend:** Django 5.2 + Django REST Framework tổ chức theo mô hình **MVC + Service Layer**, khóa chính **UUID**, tài liệu hóa bằng **Swagger / OpenAPI 3 (`drf-spectacular`)**.
 - **Hạ tầng dữ liệu:** PostgreSQL (dữ liệu chính), Redis / Valkey (Token, Rate Limit & Search History), Apache Kafka (xử lý bất đồng bộ), Elasticsearch / OpenSearch (tìm kiếm toàn văn), Supabase Storage S3 (lưu trữ file bền vững).
 
@@ -78,7 +78,7 @@
 ## Tính năng chính
 
 ### 1. Xác thực & Bảo mật nâng cao
-- **Không lưu Token vào `localStorage`:** `accessToken` chỉ lưu trên **bộ nhớ RAM** (`tokenStore.ts`), `refreshToken` lưu trong **First-party `HttpOnly`, `SameSite=Lax` Cookie** (thông qua Cloudflare Worker `/api/*` proxy cùng domain), chống đánh cắp token qua XSS và không bị trình duyệt Ẩn danh/Safari chặn cookie.
+- **Không lưu Token vào `localStorage`:** `accessToken` chỉ lưu trên **bộ nhớ RAM** (`tokenStore.ts`), `refreshToken` lưu trong **First-party `HttpOnly`, `SameSite=Lax` Cookie** (thông qua Cloudflare Worker `/api/v1*` proxy cùng domain), chống đánh cắp token qua XSS và không bị trình duyệt Ẩn danh/Safari chặn cookie.
 - **JWT + Redis:** Access Token chứa `role`, `username`, `department`, `iss`; Refresh Token xoay vòng (Rotation) và lưu **mã băm SHA-256** trên Redis; hỗ trợ Blacklist Access Token khi đăng xuất.
 - **Chống spam (Rate Limiting):** Giới hạn request theo UUID (khi đã đăng nhập) hoặc IP bằng key Redis (`hty_company:ratelimit:*`), trả về thông báo tiếng Việt kèm bộ **đếm ngược thời gian chờ** trên giao diện Đăng nhập / Đăng ký.
 - **Mật khẩu & File an toàn:** Bắt buộc mật khẩu 8–16 ký tự (hoa, thường, số, ký hiệu, không trùng username); kiểm tra **Magic Bytes** thực tế khi upload (`.pdf`, `.docx`, `.xlsx`, `.txt`, `.md`, `.csv`); tự chuẩn hóa tên file tiếng Việt không dấu trước khi lưu Supabase S3; tải file qua API có xác thực token.
@@ -129,7 +129,7 @@ HTY-Company/
 │   └── requirements.txt
 ├── frontend/                         # React + TypeScript + Vite + Tailwind CSS v4
 │   ├── worker/
-│   │   └── index.js                  # Cloudflare Worker proxy /api/* -> Render Backend
+│   │   └── index.js                  # Cloudflare Worker proxy /api/v1* -> Render Backend
 │   ├── src/
 │   │   ├── api/                      # tokenStore (RAM), axiosClient (Cookie + Auto Refresh), API modules
 │   │   ├── components/               # MainLayout, ProtectedRoute, ThemeSwitcher, Preview/Upload Modals
@@ -204,7 +204,7 @@ python manage.py createsuperuser
 
 Mở **3 cửa sổ Terminal** (đều đã kích hoạt `.venv` trong `backend/`) để chạy đồng bộ toàn hệ thống:
 ```bash
-# Terminal 1: API Server (Swagger UI tại http://localhost:8000/api/docs)
+# Terminal 1: API Server (Swagger UI tại http://localhost:8000/api/v1docs)
 python manage.py runserver
 
 # Terminal 2: Worker đồng bộ Elasticsearch qua Kafka
@@ -241,7 +241,7 @@ Hệ thống được thiết kế chạy trên hạ tầng Cloud 0đ:
 1. **Aiven (`aiven.io`):** PostgreSQL, Valkey (Redis), Apache Kafka (`SASL_SSL` + CA Cert) và OpenSearch (`SEARCH_BACKEND=opensearch`).
 2. **Supabase Storage (`supabase.com`):** Lưu trữ file tài liệu bền vững qua giao thức S3 (`USE_S3=True`).
 3. **Render (`render.com`):** Build từ `backend/Dockerfile` + `backend/start.sh` (chạy chung Gunicorn và 2 Kafka Consumers).
-4. **Cloudflare Workers (`dash.cloudflare.com`):** Build `frontend/` (`npm run build` -> `dist`) và deploy qua `npx wrangler deploy` (`wrangler.jsonc` + `worker/index.js` proxy `/api/*` sang Render Backend).
+4. **Cloudflare Workers (`dash.cloudflare.com`):** Build `frontend/` (`npm run build` -> `dist`) và deploy qua `npx wrangler deploy` (`wrangler.jsonc` + `worker/index.js` proxy `/api/v1*` sang Render Backend).
 
 ---
 

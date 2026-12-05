@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { documentApi } from "../api/documentApi";
+import { documentApi } from "../api/v1documentApi";
 import type { Author } from "../types/document";
 import type { PaginationMeta } from "../types/common";
 
