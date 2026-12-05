@@ -48,7 +48,7 @@ jobs:
           SECURE_SSL_REDIRECT: "False"
         run: |
           python manage.py check
-          python manage.py test
+          python manage.py test --keepdb
 
   frontend-build:
     runs-on: ubuntu-latest
