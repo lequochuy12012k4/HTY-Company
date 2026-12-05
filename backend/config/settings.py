@@ -263,6 +263,6 @@ if DEBUG==False:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT")
-    SECURE_REDIRECT_EXEMPT = [r"^api/health(/ready)?$"]
+    SECURE_REDIRECT_EXEMPT = [r"^api/v1/health(/ready)?$"]
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
