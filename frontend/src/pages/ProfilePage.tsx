@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { AxiosError } from "axios";
 import { BellRing, User as UserIcon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { authApi } from "../api/v1authApi";
-import { userApi } from "../api/v1userApi";
-import { notificationApi } from "../api/v1notificationApi";
+import { authApi } from "../api/authApi";
+import { userApi } from "../api/userApi";
+import { notificationApi } from "../api/notificationApi";
 import type { FieldErrors } from "../types/common";
 import type { NotificationPreference } from "../types/notification";
 

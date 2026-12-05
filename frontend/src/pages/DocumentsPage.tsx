@@ -12,7 +12,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { documentApi, type DocumentSearchParams } from "../api/v1documentApi";
+import { documentApi, type DocumentSearchParams } from "../api/documentApi";
 import type { Author, Category, DocumentItem, Tag } from "../types/document";
 import type { PaginationMeta } from "../types/common";
 import DocumentPreviewModal from "../components/documents/DocumentPreviewModal";

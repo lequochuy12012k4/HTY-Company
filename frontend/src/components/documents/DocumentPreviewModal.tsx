@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { renderAsync } from "docx-preview";
 import * as XLSX from "xlsx";
 import { Download, Loader2, X } from "lucide-react";
-import { documentApi } from "../../api/v1documentApi";
+import { documentApi } from "../../api/documentApi";
 import type { DocumentItem } from "../../types/document";
 
 interface Props {

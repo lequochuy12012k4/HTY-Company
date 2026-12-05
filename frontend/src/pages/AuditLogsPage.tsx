@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { adminApi } from "../api/v1adminApi";
+import { adminApi } from "../api/adminApi";
 import type { AuditLogItem } from "../types/admin";
 import type { PaginationMeta } from "../types/common";
 

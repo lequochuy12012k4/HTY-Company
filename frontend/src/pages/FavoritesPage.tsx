@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Download, Eye, Heart } from "lucide-react";
-import { documentApi } from "../api/v1documentApi";
+import { documentApi } from "../api/documentApi";
 import type { DocumentItem } from "../types/document";
 import DocumentPreviewModal from "../components/documents/DocumentPreviewModal";
 
