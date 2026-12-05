@@ -12,7 +12,7 @@
 ## Link Website & Liên hệ
 
 * **Website (Cloudflare Workers):** <a href="https://hty-company.quochuy120124.workers.dev" target="_blank">https://hty-company.quochuy120124.workers.dev</a>
-* **API Docs (Swagger UI):** `https://hty-company.quochuy120124.workers.dev/api/v1v1/docs` *(hoặc `http://localhost:8000/api/v1docs` ở Local)*
+* **API Docs (Swagger UI):** `https://hty-company.quochuy120124.workers.dev/api/v1/docs` *(hoặc `http://localhost:8000/api/v1docs` ở Local)*
 
 > Do hệ thống Cloud miễn phí có thể tự ngủ khi không có người truy cập trong thời gian dài, nếu cần hỗ trợ mở lại nhanh hoặc demo trực tiếp, bạn có thể liên hệ tôi qua:
 
@@ -41,7 +41,7 @@
 
 **HTY Company** là ứng dụng web quản lý, chia sẻ và tìm kiếm tài liệu nội bộ cho doanh nghiệp, được tái cấu trúc hoàn toàn theo kiến trúc tách biệt **Frontend (SPA)** và **Backend (RESTful API chuẩn MVC + Event-Driven)**:
 
-- **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 (hỗ trợ giao diện Sáng / Tối / Theo thiết bị, proxy `/api/v1v1/*` qua Cloudflare Workers).
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 (hỗ trợ giao diện Sáng / Tối / Theo thiết bị, proxy `/api/v1/*` qua Cloudflare Workers).
 - **Backend:** Django 5.2 + Django REST Framework tổ chức theo mô hình **MVC + Service Layer**, khóa chính **UUID**, tài liệu hóa bằng **Swagger / OpenAPI 3 (`drf-spectacular`)**.
 - **Hạ tầng dữ liệu:** PostgreSQL (dữ liệu chính), Redis / Valkey (Token, Rate Limit & Search History), Apache Kafka (xử lý bất đồng bộ), Elasticsearch / OpenSearch (tìm kiếm toàn văn), Supabase Storage S3 (lưu trữ file bền vững).
 
