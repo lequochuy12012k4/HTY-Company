@@ -14,8 +14,7 @@
 
 * **Website Production (Cloudflare Workers):** <a href="https://hty-company.quochuy120124.workers.dev" target="_blank">https://hty-company.quochuy120124.workers.dev</a>
 * **Interactive API Documentation (Swagger UI):** <a href="https://hty-company.quochuy120124.workers.dev/api/v1/docs" target="_blank">https://hty-company.quochuy120124.workers.dev/api/v1/docs</a>
-* **ReDoc Specification:** <a href="https://hty-company.quochuy120124.workers.dev/api/v1/redoc" target="_blank">https://hty-company.quochuy120124.workers.dev/api/v1/redoc</a>
-* **Readiness & Dependency Healthcheck:** <a href="https://hty-company.quochuy120124.workers.dev/api/health/ready" target="_blank">https://hty-company.quochuy120124.workers.dev/api/health/ready</a>
+* **Readiness & Dependency Healthcheck:** <a href="https://hty-company-production.onrender.com/api/v1/health/ready" target="_blank">https://hty-company-production.onrender.com/api/v1/health/ready</a>
 
 > **Ghi chú về dịch vụ Cloud:** Các dịch vụ đám mây miễn phí có thể tự động chuyển sang chế độ tạm nghỉ khi không có truy cập trong thời gian dài. Nếu cần hỗ trợ kiểm tra hoặc demo trực tiếp, xin vui lòng liên hệ:
 
